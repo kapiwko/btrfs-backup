@@ -39,6 +39,16 @@ subcommand guides interactive configuration.
 Inspect a repository catalog rebuild, or commit it with
 .BR --apply .
 .TP
+.B repository repair
+Check an unlocked, unmounted single-device Btrfs target. With
+.BR --apply ,
+back up metadata and test a narrowly supported missing-backreference repair
+on an image before modifying the target. Snapshot and checksum roots must
+remain unchanged and separate metadata checks must pass. Use
+.BI --recovery-root " PATH"
+to select private root-owned storage for images and reports. The target
+remains unmounted. Metadata images are not full data backups.
+.TP
 .B status
 Show current status, read history, or watch for status changes.
 .TP

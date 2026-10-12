@@ -80,6 +80,9 @@ target_link_libraries(btrfsbackup-platform-linux-filesystem
 
 add_library(btrfsbackup-platform-linux-storage STATIC
     storage/BlockDeviceMetadata.cpp
+    storage/BtrfsRepairReport.cpp
+    storage/BtrfsRepairSession.cpp
+    storage/BtrfsRepairWorkflow.cpp
     storage/CryptsetupOperations.cpp
     storage/DeviceInfo.cpp
     storage/FilesystemSpaceProbe.cpp
@@ -135,9 +138,13 @@ target_link_libraries(btrfsbackup-platform-linux-restore
 target_restricted_include_directories(btrfsbackup-platform-linux-storage
     PUBLIC_HEADERS
         platform/linux/storage/BlockDeviceMetadata.hpp
-        platform/linux/storage/DeviceInfo.hpp
+        platform/linux/storage/BtrfsRepairReport.hpp
+        platform/linux/storage/BtrfsRepairSession.hpp
+        platform/linux/storage/BtrfsRepairWorkflow.hpp
         platform/linux/storage/CryptsetupOperations.hpp
+        platform/linux/storage/DeviceInfo.hpp
         platform/linux/storage/FilesystemSpaceProbe.hpp
+        platform/linux/storage/IBtrfsRepairOperations.hpp
         platform/linux/storage/LibBtrfsOperations.hpp
         platform/linux/storage/MountInfo.hpp
         platform/linux/storage/SignatureOperations.hpp
@@ -146,6 +153,7 @@ target_restricted_include_directories(btrfsbackup-platform-linux-storage
 target_link_libraries(btrfsbackup-platform-linux-storage
     PUBLIC
         btrfsbackup-backup-ports
+        btrfsbackup-platform-linux-filesystem
     PRIVATE
         btrfsbackup-backup-model
         btrfsbackup-config-json

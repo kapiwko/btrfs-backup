@@ -350,3 +350,28 @@ version=$(cat VERSION)
 tar --zstd -tf "dist/btrfs-backup-${version}-1-x86_64.pkg.tar.zst"
 sha256sum -c dist/SHA256SUMS
 ```
+
+## Offline Repair Regression
+
+`btrfs-repair-tests` includes the two missing metadata backreferences found after
+an interrupted received-snapshot cleanup. It covers diagnosis without writes,
+unsupported or incomplete reports, failed metadata capture, unsuccessful trial
+repair/check, changed snapshot roots and identity revalidation before the first
+original write.
+
+An optional native integration executable replays a private `btrfs-image` fixture
+with real `btrfs check` and `btrfs-image`. It creates two new regular sparse files,
+never accepts a block device as its fixture and never modifies the input image.
+It needs no mount or root privileges. The fixture is deliberately not committed:
+metadata images can contain private filenames and inline file contents.
+
+```bash
+cmake --build build/gcc-debug --target btrfsbackup-metadata-repair-replay
+build/gcc-debug/tests/integration/btrfsbackup-metadata-repair-replay \
+  /private/incident/metadata.btrfs-image /private/incident/new-replay-directory
+```
+
+Use a new workspace on storage with enough space for two restored metadata images
+and a compressed image. Artifacts remain there for inspection. This test exercises
+the real repair workflow and tools on files; production mapper identity and mount
+checks remain separate from this fixture.

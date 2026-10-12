@@ -11,6 +11,7 @@ add_library(btrfsbackup-cli STATIC
     profile/ProfileListCommand.cpp
     profile/ProfileWizardCommand.cpp
     repository/RepositoryCommand.cpp
+    repository/RepositoryRepairCommand.cpp
     runner/RunnerCommand.cpp
     runner/RunnerComposition.cpp
     runner/RunnerJsonCodec.cpp
@@ -41,6 +42,7 @@ target_restricted_include_directories(btrfsbackup-cli
         cli/profile/ProfileListCommand.hpp
         cli/profile/ProfileWizardCommand.hpp
         cli/repository/RepositoryCommand.hpp
+        cli/repository/RepositoryRepairCommand.hpp
         cli/runner/RunnerCommand.hpp
         cli/runner/RunnerOptions.hpp
         cli/runner/RunnerPresenter.hpp

@@ -13,6 +13,52 @@ sudo cryptsetup open /dev/disk/by-uuid/<LUKS-UUID> backupdisk
 sudo mount -o ro /dev/mapper/backupdisk /mnt/btrfs-backup/default
 ```
 
+## Offline Metadata Repair
+
+`repository repair` diagnoses the unlocked, **unmounted** target selected by its
+profile. It checks both LUKS and Btrfs identities and holds the profile and target
+locks throughout the operation. Close browse sessions and unmount every mount of
+the target first; the command refuses mounted or busy targets.
+
+```bash
+sudo btrfs-backupctl repository repair --profile default
+sudo btrfs-backupctl repository repair --profile default --apply
+```
+
+Without `--apply`, the command only checks metadata and saves a diagnostic report.
+Exit code `0` means healthy metadata, `1` identifies supported missing metadata
+backreferences, and `2` means the diagnosis is incomplete or unsupported. Other
+failures are reported by the normal CLI error handler.
+
+With `--apply`, only the narrowly recognized missing-tree-backreference failure
+is eligible. The command saves a compressed metadata image, restores a sparse
+trial filesystem, repairs the trial and runs a separate read-only check. It also
+compares snapshot root records, directory references and the checksum root. Only
+a successful trial permits the original repair, which is followed by the same
+independent verification. Unknown diagnostics, changed identities, changed roots,
+and failed trial checks stop the operation. No automatic repair runs during
+backup, and this command does not format storage or delete named snapshots.
+
+Reports and the original metadata image remain in a private directory under
+`/var/lib/btrfs-backup/recovery`. Use `--recovery-root /trusted/local/path` to select
+other storage. The path must have root-owned, non-writable-by-others ancestors
+and enough actual free space for the compressed image and restored metadata.
+The sparse trial has the filesystem's apparent size. An image can contain
+sensitive filenames and inline data; keep this directory private. **It is a
+metadata image, not a full data backup.** File data checksums are not verified.
+Keep the evidence if a check fails, and leave the target offline.
+
+After successful repair the target stays unmounted. Mount it through the normal
+profile lifecycle, then refresh a stale Dolphin catalog:
+
+```bash
+sudo btrfs-backupctl target mount --profile default
+sudo btrfs-backupctl repository rebuild --profile default --apply
+```
+
+Refresh Dolphin (`F5`) or reopen its browse session. Snapshot timestamps identify
+the snapshot creation time, which can precede the backup completion time.
+
 ## Back Up The LUKS Header
 
 Keep a header backup for every encrypted target. Use the persistent LUKS UUID

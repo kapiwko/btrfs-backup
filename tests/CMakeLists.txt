@@ -112,6 +112,7 @@ assert_public_link_interface(
 assert_public_link_interface(
     btrfsbackup-platform-linux-storage
     btrfsbackup-backup-ports
+    btrfsbackup-platform-linux-filesystem
 )
 if(BUILD_SYSTEM_MANAGER)
     assert_public_link_interface(

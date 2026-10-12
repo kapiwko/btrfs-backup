@@ -17,6 +17,17 @@ target_compile_definitions(btrfsbackup-profile-schema-contract-tests
 find_program(BASH_EXECUTABLE bash REQUIRED)
 find_program(PYTHON_EXECUTABLE python3 REQUIRED)
 
+# An opt-in replay of a private incident image, never a host block device.
+add_executable(btrfsbackup-metadata-repair-replay EXCLUDE_FROM_ALL
+    repair/MetadataRepairReplay.cpp
+    repair/MetadataRepairReplay.hpp
+    repair/MetadataRepairReplayTests.cpp
+)
+target_link_libraries(btrfsbackup-metadata-repair-replay PRIVATE
+    btrfsbackup-platform-linux-process
+    btrfsbackup-platform-linux-storage
+)
+
 add_test(
     NAME bash-syntax-tests
     COMMAND

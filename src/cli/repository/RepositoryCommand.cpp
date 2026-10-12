@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <cli/repository/RepositoryCommand.hpp>
+#include <cli/repository/RepositoryRepairCommand.hpp>
 
 #include <sys/random.h>
 #include <unistd.h>
@@ -40,7 +41,7 @@ struct Options {
 
 Options parse(const std::vector<std::string>& args) {
     if (args.empty() || args.front() == "-h" || args.front() == "--help") {
-        std::println("Usage: btrfs-backupctl repository rebuild [--profile ID] [--apply]");
+        std::println("Usage: btrfs-backupctl repository rebuild [--profile ID] [--apply]\n       btrfs-backupctl repository repair [--profile ID] [--recovery-root PATH] [--apply]");
         return {};
     }
     if (args.front() != "rebuild")
@@ -92,6 +93,8 @@ std::string host_id() {
 } // namespace
 
 int repository(const fs::path& config_root, const std::vector<std::string>& args, std::ostream& output) {
+    if (!args.empty() && args.front() == "repair")
+        return repository_repair(config_root, args, output);
     if (args.empty() || args.front() == "-h" || args.front() == "--help") {
         (void)parse(args);
         return 0;
