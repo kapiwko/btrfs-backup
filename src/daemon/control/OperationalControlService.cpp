@@ -37,6 +37,8 @@ const char* manager_authorization_action_id(ManagerAuthorizationAction action) n
         return "io.github.btrfsbackup.cancel-backup";
     case ManagerAuthorizationAction::ValidateTarget:
         return "io.github.btrfsbackup.validate-target";
+    case ManagerAuthorizationAction::RepairTarget:
+        return "io.github.btrfsbackup.repair-target";
     case ManagerAuthorizationAction::EjectTarget:
         return "io.github.btrfsbackup.eject-target";
     case ManagerAuthorizationAction::ManageProfileConfiguration:
@@ -62,6 +64,7 @@ std::optional<ManagerAuthorizationAction> manager_method_authorization_action(
         std::pair{manager_protocol::method::start_backup, ManagerAuthorizationAction::StartBackup},
         std::pair{manager_protocol::method::cancel_backup, ManagerAuthorizationAction::CancelBackup},
         std::pair{manager_protocol::method::validate_target, ManagerAuthorizationAction::ValidateTarget},
+        std::pair{manager_protocol::method::repair_target, ManagerAuthorizationAction::RepairTarget},
         std::pair{manager_protocol::method::eject_target, ManagerAuthorizationAction::EjectTarget},
         std::pair{manager_protocol::method::update_profile_settings, ManagerAuthorizationAction::ManageProfileConfiguration},
         std::pair{manager_protocol::method::add_profile_source, ManagerAuthorizationAction::ManageProfileConfiguration},
@@ -185,6 +188,29 @@ OperationResult OperationalControlService::validate_target(
         .run_id = {},
         .accepted = true,
     };
+}
+
+OperationResult OperationalControlService::repair_target(const std::string& caller_bus_name, const std::string& profile_id, bool apply) {
+    const ProfileId validated_profile(profile_id);
+    const auto version = backend_.inspect_profile(validated_profile);
+    require_authorized(caller_bus_name, ManagerAuthorizationAction::RepairTarget);
+    const auto context = authorized_context(validated_profile, version);
+    if (prepare_target_eject_)
+        prepare_target_eject_(validated_profile);
+    const auto complete = [&]() noexcept {
+        try {
+            if (complete_target_eject_)
+                complete_target_eject_(validated_profile);
+        } catch (...) {}
+    };
+    try {
+        backend_.repair_target(context, apply);
+    } catch (...) {
+        complete();
+        throw;
+    }
+    complete();
+    return {.operation = manager_protocol::feature::repair_target, .operation_id = std::string(context.operation_id.value()), .profile_id = profile_id, .run_id = {}, .accepted = true};
 }
 
 OperationResult OperationalControlService::eject_target(

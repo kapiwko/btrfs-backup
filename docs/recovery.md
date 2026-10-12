@@ -25,6 +25,21 @@ sudo btrfs-backupctl repository repair --profile default
 sudo btrfs-backupctl repository repair --profile default --apply
 ```
 
+The KDE profile overview and Plasma widget expose **Check disk**, **Repair disk**
+(after a supported diagnosis), and **Diagnostic details**. A read-only mount
+triggers a warning to check metadata; it is not by itself proof that repair is
+safe. Both actions require fresh administrator authentication. Close files
+opened from backups before starting. The background systemd job survives closing
+the UI and publishes its current stage, check exit code, verification result and
+operation identifier. An abandoned running report is shown as interrupted.
+Repair is never started automatically.
+
+The UI uses `--prepare-target`, which unlocks the configured target when needed
+and unmounts its top-level mount under exclusive profile and target locks. It
+refuses additional mounts, active browse leases and foreign filesystems. The
+helper must run in the host mount namespace. CLI users may opt into this flag
+explicitly; the default remains a check of an already offline target.
+
 Without `--apply`, the command only checks metadata and saves a diagnostic report.
 Exit code `0` means healthy metadata, `1` identifies supported missing metadata
 backreferences, and `2` means the diagnosis is incomplete or unsupported. Other

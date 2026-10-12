@@ -6,6 +6,8 @@
 
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
+#include <platform/linux/OwnedFileDescriptor.hpp>
 #include <unistd.h>
 
 #include <cerrno>
@@ -29,6 +31,23 @@ fs::path profile_lock_path(const fs::path& lock_root, const ProfileId& profile_i
 
 fs::path target_lock_path(const fs::path& lock_root, const btrfsbackup::config::LuksUuid& luks_uuid) {
     return lock_root / "targets" / (luks_uuid.value() + ".lock");
+}
+
+bool file_lock_held(const fs::path& path) {
+    OwnedFileDescriptor fd(open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+    if (!fd.valid()) {
+        if (errno == ENOENT)
+            return false;
+        throw ValidationError("cannot inspect operation lock");
+    }
+    struct stat info{};
+    if (fstat(fd.get(), &info) || !S_ISREG(info.st_mode) || info.st_uid != geteuid())
+        throw ValidationError("invalid operation lock");
+    if (flock(fd.get(), LOCK_SH | LOCK_NB) == 0)
+        return false;
+    if (errno == EWOULDBLOCK || errno == EAGAIN)
+        return true;
+    throw ValidationError("cannot inspect operation lock owner");
 }
 
 FileLock::FileLock(fs::path path) : path_(std::move(path)) {

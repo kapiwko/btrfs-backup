@@ -20,6 +20,7 @@ namespace btrfsbackup::daemon::control {
 [[nodiscard]] std::string authorized_target_validation_unit(
     const AuthorizedOperationContext& context
 );
+[[nodiscard]] TransientUnitRequest authorized_target_repair_unit(const AuthorizedOperationContext& context, bool apply);
 [[nodiscard]] TransientUnitRequest authorized_target_eject_unit(
     const AuthorizedOperationContext& context
 );

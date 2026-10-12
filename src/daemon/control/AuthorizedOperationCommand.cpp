@@ -122,6 +122,35 @@ std::string authorized_target_validation_unit(const AuthorizedOperationContext& 
     return "btrfs-backup-validate@" + std::string(context.operation_id.value()) + ".service";
 }
 
+TransientUnitRequest authorized_target_repair_unit(const AuthorizedOperationContext& context, bool apply) {
+    auto unit = transient_unit(context, "repair", false);
+    unit.unit = "btrfs-backup-repair@" + std::string(context.profile_id.value()) + ".service";
+    // This helper must unmount the host target. Filesystem namespace isolation
+    // would only detach a private copy and leave the actual filesystem mounted.
+    unit.properties = {
+        "User=root",
+        "Group=root",
+        "UMask=0077",
+        "PrivateMounts=no",
+        "NoNewPrivileges=yes",
+        "LockPersonality=yes",
+        "RestrictRealtime=yes",
+        "MemoryDenyWriteExecute=yes",
+        "SystemCallArchitectures=native",
+        "RestrictAddressFamilies=AF_UNIX AF_NETLINK",
+        "Nice=10",
+        "IOSchedulingClass=best-effort",
+        "IOSchedulingPriority=7",
+        "TimeoutStartSec=infinity",
+        "TimeoutStopSec=90s",
+        "KillMode=control-group",
+    };
+    unit.command = {installed_program("btrfs-backupctl"), "repository", "repair", "--profile", std::string(context.profile_id.value()), "--prepare-target"};
+    if (apply)
+        unit.command.push_back("--apply");
+    return unit;
+}
+
 TransientUnitRequest authorized_target_eject_unit(const AuthorizedOperationContext& context) {
     const std::string profile_id(context.profile_id.value());
     TransientUnitRequest unit = transient_unit(context, "authorized-eject", true);

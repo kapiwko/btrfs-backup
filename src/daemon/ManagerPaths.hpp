@@ -17,6 +17,7 @@ struct ManagerPaths {
     std::filesystem::path target_mount_root = "/mnt/btrfs-backup";
     std::filesystem::path mapper_root = "/dev/mapper";
     std::filesystem::path mountinfo_path = "/proc/1/mountinfo";
+    std::filesystem::path repair_lock_root = "/run/btrfs-backup/locks/repair";
 };
 
 } // namespace btrfsbackup::daemon

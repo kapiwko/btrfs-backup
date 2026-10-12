@@ -45,6 +45,8 @@ class TerminalNotificationService final {
         const BackupReminder& reminder
     );
 
+    void publish_target_repair(const QString& profile_id, const QString& profile_name, bool read_only, const QString& state, const QString& operation_id);
+
     void publish_target_storage(
         const QString& profile_id,
         const QString& profile_name,

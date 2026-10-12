@@ -37,6 +37,9 @@ enum class WatchKind {
     StatusProfile,
     HistoryRoot,
     HistoryProfile,
+    StateRoot,
+    StateProfile,
+    RepairLeases,
 };
 
 struct Watch {
@@ -62,7 +65,9 @@ class ManagerChangeMonitor::Impl final {
         : callback_(std::move(callback)),
           profiles_root_(paths.public_profile_root),
           status_root_(paths.status_root),
-          history_root_(paths.history_root) {
+          history_root_(paths.history_root),
+          state_root_(paths.state_root / "profiles"),
+          repair_leases_root_(paths.repair_lock_root) {
         filesystem_fd_.reset(inotify_init1(IN_NONBLOCK | IN_CLOEXEC));
         if (!filesystem_fd_.valid())
             throw system_error("cannot initialize manager filesystem notifications");
@@ -201,6 +206,18 @@ class ManagerChangeMonitor::Impl final {
         } else {
             add_bootstrap_watch(history_root_);
         }
+        error.clear();
+        if (fs::is_directory(state_root_, error) && !error) {
+            add_watch(state_root_, WatchKind::StateRoot, {}, root_mask);
+            add_profile_watches(state_root_, WatchKind::StateProfile);
+        } else {
+            add_bootstrap_watch(state_root_);
+        }
+        error.clear();
+        if (fs::is_directory(repair_leases_root_, error) && !error)
+            add_watch(repair_leases_root_, WatchKind::RepairLeases, {}, file_mask);
+        else
+            add_bootstrap_watch(repair_leases_root_);
     }
 
     void process_event(const inotify_event& event) {
@@ -243,6 +260,22 @@ class ManagerChangeMonitor::Impl final {
             process_profile_directory_event(event, name, WatchKind::HistoryProfile);
             callback_({ManagerChangeKind::History, name});
             break;
+        case WatchKind::StateRoot:
+            if (name.empty() || (event.mask & IN_ISDIR) == 0)
+                break;
+            process_profile_directory_event(event, name, WatchKind::StateProfile);
+            callback_({ManagerChangeKind::Device, name});
+            break;
+        case WatchKind::StateProfile:
+            if (name == "target-repair.json")
+                callback_({ManagerChangeKind::Device, watch.profile_id});
+            break;
+        case WatchKind::RepairLeases:
+            // The worker opens its lease read/write. A crash or normal close
+            // invalidates liveness; read-only status queries do not trigger this.
+            if (name.ends_with(".lock"))
+                callback_({ManagerChangeKind::Device, name.substr(0, name.size() - 5)});
+            break;
         case WatchKind::StatusProfile:
             if (name == "current.json")
                 callback_({ManagerChangeKind::Status, watch.profile_id});
@@ -265,7 +298,8 @@ class ManagerChangeMonitor::Impl final {
             (event.mask & (IN_CREATE | IN_MOVED_TO)) == 0) {
             return;
         }
-        const fs::path root = child_kind == WatchKind::StatusProfile ? status_root_ : history_root_;
+        const fs::path root = child_kind == WatchKind::StatusProfile ? status_root_ : child_kind == WatchKind::StateProfile ? state_root_
+                                                                                                                            : history_root_;
         add_watch(root / name, child_kind, name, file_mask);
     }
 
@@ -299,6 +333,8 @@ class ManagerChangeMonitor::Impl final {
     fs::path profiles_root_;
     fs::path status_root_;
     fs::path history_root_;
+    fs::path state_root_;
+    fs::path repair_leases_root_;
     btrfsbackup::platform::linux::OwnedFileDescriptor filesystem_fd_;
     int device_fd_ = -1;
     btrfsbackup::platform::linux::OwnedFileDescriptor mount_fd_;

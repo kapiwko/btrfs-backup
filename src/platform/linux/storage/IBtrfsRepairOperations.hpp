@@ -13,6 +13,8 @@ enum class RepairTarget { Original,
 class IBtrfsRepairOperations {
   public:
     virtual ~IBtrfsRepairOperations() = default;
+    virtual void stage(std::string_view) {
+    }
     virtual void validate_original() = 0;
     virtual backup::CommandResult check(RepairTarget target, bool repair) = 0;
     virtual ProtectedBtrfsRoots roots(RepairTarget target) = 0;

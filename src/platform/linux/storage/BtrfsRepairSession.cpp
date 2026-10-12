@@ -10,10 +10,12 @@
 
 #include <chrono>
 #include <format>
+#include <utility>
 
 #include <core/Errors.hpp>
 #include <platform/linux/filesystem/FileIo.hpp>
 #include <platform/linux/storage/BlockDeviceMetadata.hpp>
+#include <platform/linux/storage/BtrfsRepairPreparation.hpp>
 #include <platform/linux/storage/CryptsetupOperations.hpp>
 #include <platform/linux/storage/DeviceInfo.hpp>
 #include <platform/linux/storage/MountInfo.hpp>
@@ -36,20 +38,49 @@ void require_success(const backup::CommandResult& result, const std::string& ope
 
 } // namespace
 
-BtrfsRepairSession::BtrfsRepairSession(const btrfsbackup::config::Profile& profile, backup::ICommandRunner& commands, const fs::path& recovery_root)
-    : profile_(profile), commands_(commands),
+BtrfsRepairSession::BtrfsRepairSession(const btrfsbackup::config::Profile& profile, backup::ICommandRunner& commands, const fs::path& recovery_root, BtrfsRepairSessionOptions options)
+    : options_(std::move(options)), profile_(profile), commands_(commands),
       profile_lock_(filesystem::profile_lock_path(filesystem::default_lock_root(), profile.id)),
       target_lock_(filesystem::target_lock_path(filesystem::default_lock_root(), profile.target.luks_uuid)) {
     if (!profile_lock_.try_acquire() || !target_lock_.try_acquire())
         throw ValidationError("profile or backup target is currently in use");
+    if (options_.revalidate_profile)
+        options_.revalidate_profile();
     device_.reset(::open(mapper_path(profile.target.mapper_name.value()).c_str(), O_RDONLY | O_CLOEXEC));
     if (!device_.valid())
         throw ValidationError("backup mapper must already be unlocked before offline diagnosis");
+    if (options_.prepare_target)
+        unmount_target();
     validate_original();
     create_workspace(recovery_root);
 }
 
+void BtrfsRepairSession::stage(std::string_view name) {
+    if (options_.progress)
+        options_.progress(name);
+}
+
+void BtrfsRepairSession::unmount_target() {
+    // Unmount in the host namespace only. A private unmount cannot make a
+    // filesystem offline while another namespace still owns a mount.
+    struct stat self{}, host{};
+    if (stat("/proc/self/ns/mnt", &self) || stat("/proc/1/ns/mnt", &host) || self.st_ino != host.st_ino)
+        throw ValidationError("target preparation requires the host mount namespace");
+    const auto metadata = LibblkidBlockDeviceMetadataReader{}.read(fd_path(device_.get()));
+    if (active_luks_uuid_from_device_mapper(profile_.target.mapper_name.value()) != profile_.target.luks_uuid.value() ||
+        metadata.filesystem_type != "btrfs" || metadata.filesystem_uuid != profile_.target.btrfs_uuid.value())
+        throw ValidationError("target identity changed before unmount");
+    struct stat pinned{};
+    if (fstat(device_.get(), &pinned) != 0 || !S_ISBLK(pinned.st_mode))
+        throw ValidationError("backup mapper is not a block device");
+    const auto device_id = std::format("{}:{}", major(pinned.st_rdev), minor(pinned.st_rdev));
+    if (repair_target_needs_unmount(read_mount_table(), profile_.target.mount_point.value(), metadata.filesystem_uuid, device_id))
+        unmount_filesystem(profile_.target.mount_point.value());
+}
+
 void BtrfsRepairSession::validate_original() {
+    if (options_.revalidate_profile)
+        options_.revalidate_profile();
     struct stat pinned{}, current{};
     const auto mapper = mapper_path(profile_.target.mapper_name.value());
     if (fstat(device_.get(), &pinned) != 0 || !S_ISBLK(pinned.st_mode) ||
@@ -119,7 +150,10 @@ backup::CommandResult BtrfsRepairSession::command(std::vector<std::string> argum
 backup::CommandResult BtrfsRepairSession::check(RepairTarget target, bool repair) {
     if (target == RepairTarget::Original)
         validate_original();
-    return command({"btrfs", "check", repair ? "--repair" : "--readonly", target_path(target)});
+    const auto result = command({"btrfs", "check", repair ? "--repair" : "--readonly", target_path(target)});
+    if (target == RepairTarget::Original && !repair && options_.checked)
+        options_.checked(result.exit_code);
+    return result;
 }
 
 ProtectedBtrfsRoots BtrfsRepairSession::roots(RepairTarget target) {

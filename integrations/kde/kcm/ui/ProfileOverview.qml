@@ -62,6 +62,11 @@ ColumnLayout {
         targetNameHint: root.editor?.target?.device ?? ""
     }
 
+    BtrfsBackup.TargetRepairPanel {
+        Layout.fillWidth: true
+        profileStatus: root.profileStatus
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: Kirigami.Units.smallSpacing

@@ -27,6 +27,11 @@ std::optional<TargetStatus> parse_target_status(const QString& payload) {
         .safe_to_remove = status.safe_to_remove,
         .storage = std::nullopt,
     };
+    result.read_only = status.read_only;
+    if (status.repair) {
+        const auto& repair = *status.repair;
+        result.repair = {{QStringLiteral("state"), QString::fromStdString(repair.state)}, {QStringLiteral("stage"), QString::fromStdString(repair.stage)}, {QStringLiteral("operationId"), QString::fromStdString(repair.operation_id)}, {QStringLiteral("updatedAt"), QString::fromStdString(repair.updated_at)}, {QStringLiteral("checkExitCode"), repair.check_exit_code}, {QStringLiteral("metadataVerified"), repair.metadata_verified}, {QStringLiteral("rootsPreserved"), repair.roots_preserved}};
+    }
     if (status.storage.has_value()) {
         constexpr auto maximum = static_cast<std::uint64_t>(std::numeric_limits<qint64>::max());
         if (status.storage->capacity_bytes > maximum || status.storage->used_bytes > maximum ||

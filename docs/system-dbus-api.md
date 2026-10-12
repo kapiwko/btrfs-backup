@@ -49,6 +49,7 @@ diagnostics and partial-installation checks.
 | `StartBackup` | `(s profileId)` | `(s)` | accepted systemd runner start |
 | `CancelBackup` | `(s profileId, s runId)` | `(s)` | accepted run-scoped cancellation |
 | `ValidateTarget` | `(s profileId)` | `(s)` | completed target validation |
+| `RepairTarget` | `(s profileId, b apply)` | `(s)` | accepted asynchronous offline diagnosis or guarded repair |
 | `EjectTarget` | `(s profileId)` | `(s)` | completed target eject |
 | `SetProfileEnabled` | `(s profileId, b enabled)` | `(s)` | transactionally enables or disables automatic activation only |
 | `GetProfileDetails` | `(s profileId)` | `(s)` | profile-details schema 3 without hooks or key-file paths; source candidates expose only an opaque identifier, path and display name |
@@ -193,6 +194,35 @@ If another filesystem or device occupies that path, `mounted` is false and
 `state` is `unexpected-mount`. In that state an identity-matching cached storage
 measurement may still be present, but it is never marked as live.
 
+The `repair-target` capability adds `RepairTarget(profileId, apply)`. `apply=false`
+checks metadata only; `apply=true` may apply only the supported repair after a
+successful image trial. The response is an accepted operation with an operation
+ID, not a completed repair. Both modes authorize independently and bind the
+worker to the inspected configuration generation and fingerprint. An idle browse
+session is closed before handoff; active leases refuse the request.
+
+`GetDeviceState` adds `readOnly` (default false for older producers) and an
+optional independently versioned `repair` object:
+
+```json
+{"schemaVersion":1,"state":"repair-required","stage":"complete",
+ "operationId":"repair-123","updatedAt":"2026-10-12T10:00:00Z",
+ "checkExitCode":1,"metadataVerified":false,"rootsPreserved":false}
+```
+
+Repair states are `unknown`, `running`, `healthy`, `repair-required`, `unsupported`,
+`repaired`, `failed`, and `interrupted`. Stages are `idle`, `preparing`, `checking`,
+`saving-metadata`, `trial-repair`, `trial-verification`, `repairing`, `verifying`,
+and `complete`. Exit code `-1` means no completed original check. Successful
+states require a successful independent metadata check; `repaired` also requires
+unchanged protected roots. This is not a file-data checksum verification.
+Malformed optional repair blocks are ignored. Reports are private and bound to
+profile, LUKS, Btrfs and partition identities. A `running` report without its live
+exclusive worker lease is exposed as `interrupted`. `DeviceStateChanged` invalidates this report after status writes and worker lease
+closure (including a crash). The read method neither starts diagnosis nor modifies
+the target. Full command
+logs and metadata images remain private on the host.
+
 The `change-signals` capability advertises the event-driven invalidation
 surface. Signals carry only a public profile identifier; clients obtain the
 current sanitized document with the corresponding read method:
@@ -225,6 +255,7 @@ currently open profile, including changes published by the CLI.
 | `CancelBackup` | operational | `io.github.btrfsbackup.cancel-backup` |
 | `EjectTarget` | operational | `io.github.btrfsbackup.eject-target` |
 | `ValidateTarget` | operational | `io.github.btrfsbackup.validate-target` |
+| `RepairTarget` | administrator, active session, no retained authorization | `io.github.btrfsbackup.repair-target` |
 | `SetProfileEnabled` | operational | `io.github.btrfsbackup.set-profile-enabled` |
 | `GetProfileDetails` | none | none |
 | `UpdateProfileSettings` | administrative | `io.github.btrfsbackup.manage-profile-configuration` |

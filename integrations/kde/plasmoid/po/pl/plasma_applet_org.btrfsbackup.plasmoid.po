@@ -521,3 +521,90 @@ msgstr "cel kopii"
 
 msgid "%1% (%2) is available on “%3” for backup “%4”. Free some space or adjust retention."
 msgstr "Na „%3” dla kopii „%4” jest dostępne %1% (%2). Zwolnij miejsce albo dostosuj retencję."
+
+msgid "Disk health and repair"
+msgstr "Stan dysku i naprawa"
+
+msgid "Check disk"
+msgstr "Sprawdź dysk"
+
+msgid "Repair disk"
+msgstr "Napraw dysk"
+
+msgid "Diagnostic details"
+msgstr "Informacje diagnostyczne"
+
+msgid "Copy diagnostics"
+msgstr "Kopiuj diagnostykę"
+
+msgid "Not confirmed"
+msgstr "Nie potwierdzono"
+
+msgid "Yes"
+msgstr "Tak"
+
+msgid "State: %1\nStage: %2\nOperation: %3\nUpdated: %4\nCheck exit code: %5\nMetadata verified: %6\nSnapshot records preserved: %7\nFile contents were not checksum-verified."
+msgstr "Stan: %1\nEtap: %2\nOperacja: %3\nAktualizacja: %4\nKod zakończenia kontroli: %5\nMetadane zweryfikowane: %6\nRekordy migawek zachowane: %7\nNie sprawdzono sum kontrolnych zawartości plików."
+
+msgid "The disk will be taken offline. Metadata will be saved and repair tested on a local image before the disk is modified. Existing backups are preserved. Keep the disk connected and this computer powered on until verification finishes. Administrator authentication is required."
+msgstr "Dysk zostanie odmontowany. Przed jego naprawą metadane zostaną zabezpieczone, a naprawa sprawdzona na lokalnym obrazie. Istniejące kopie zostaną zachowane. Pozostaw dysk podłączony i komputer włączony do zakończenia weryfikacji. Wymagane jest uwierzytelnienie administratora."
+
+msgid "Close files opened from backups. The disk will be taken offline for a metadata check, which can take a long time. This check does not repair the filesystem. Administrator authentication is required."
+msgstr "Zamknij pliki otwarte z kopii zapasowych. Dysk zostanie odmontowany na czas kontroli metadanych, która może potrwać długo. Kontrola nie naprawia systemu plików. Wymagane jest uwierzytelnienie administratora."
+
+msgid "The backup disk is read-only. Check its metadata before starting another backup."
+msgstr "Dysk kopii zapasowej jest tylko do odczytu. Sprawdź jego metadane przed wykonaniem kolejnej kopii."
+
+msgid "The disk requires metadata repair. The detected problem is supported by the repair tool."
+msgstr "Dysk wymaga naprawy metadanych. Wykryty problem jest obsługiwany przez narzędzie naprawcze."
+
+msgid "The check reported unsupported damage or could not finish. No repair was performed. Review diagnostic details before proceeding."
+msgstr "Kontrola wykryła nieobsługiwane uszkodzenie lub nie została ukończona. Nie wykonano naprawy. Przed dalszymi działaniami sprawdź informacje diagnostyczne."
+
+msgid "Disk maintenance failed. The last stage is shown in diagnostic details. Keep the recovery evidence and check the disk again before using it."
+msgstr "Operacja na dysku nie powiodła się. Ostatni etap jest widoczny w diagnostyce. Zachowaj materiały odzyskiwania i ponownie sprawdź dysk przed użyciem."
+
+msgid "Disk maintenance was interrupted. Check the disk again before using it; the previous operation was not verified."
+msgstr "Operacja na dysku została przerwana. Sprawdź dysk ponownie przed użyciem — poprzednia operacja nie została zweryfikowana."
+
+msgid "The metadata check passed. The disk remains unmounted; open backups to mount it again."
+msgstr "Kontrola metadanych zakończyła się poprawnie. Dysk pozostaje odmontowany; otwórz kopie, aby go ponownie zamontować."
+
+msgid "Repair and verification passed. Snapshot records are unchanged. Open backups to mount the disk again."
+msgstr "Naprawa i weryfikacja zakończyły się poprawnie. Rekordy migawek są niezmienione. Otwórz kopie, aby ponownie zamontować dysk."
+
+msgid "Check the disk if backups fail or the filesystem becomes read-only."
+msgstr "Sprawdź dysk, jeśli kopie się nie udają lub system plików przechodzi w tryb tylko do odczytu."
+
+msgid "Unlocking and taking the disk offline…"
+msgstr "Odblokowywanie i odmontowywanie dysku…"
+
+msgid "Checking filesystem metadata…"
+msgstr "Sprawdzanie metadanych systemu plików…"
+
+msgid "Saving metadata and preparing the trial image…"
+msgstr "Zabezpieczanie metadanych i przygotowywanie obrazu próbnego…"
+
+msgid "Testing repair on the image…"
+msgstr "Testowanie naprawy na obrazie…"
+
+msgid "Verifying the trial repair and snapshot records…"
+msgstr "Weryfikowanie próbnej naprawy i rekordów migawek…"
+
+msgid "Repairing the disk. Keep it connected…"
+msgstr "Naprawianie dysku. Pozostaw go podłączonego…"
+
+msgid "Verifying the repaired disk and snapshot records…"
+msgstr "Weryfikowanie naprawionego dysku i rekordów migawek…"
+
+msgid "Disk maintenance is running…"
+msgstr "Trwa operacja na dysku…"
+
+msgid "Backup disk needs attention"
+msgstr "Dysk kopii zapasowej wymaga sprawdzenia"
+
+msgid "The disk for “%1” requires metadata repair. Open the profile to review diagnostics and start repair."
+msgstr "Dysk kopii „%1” wymaga naprawy metadanych. Otwórz profil, aby sprawdzić diagnostykę i rozpocząć naprawę."
+
+msgid "Check the disk for “%1” before the next backup. Open the profile for disk diagnostics."
+msgstr "Sprawdź dysk kopii „%1” przed następną kopią. Otwórz profil, aby zobaczyć diagnostykę dysku."

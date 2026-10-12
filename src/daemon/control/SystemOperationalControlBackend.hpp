@@ -28,6 +28,7 @@ class SystemOperationalControlBackend final : public IOperationalControlBackend 
         const AuthorizedOperationContext& context
     ) override;
     void validate_target(const AuthorizedOperationContext& context) override;
+    void repair_target(const AuthorizedOperationContext& context, bool apply) override;
     void eject_target(const AuthorizedOperationContext& context) override;
 
   private:

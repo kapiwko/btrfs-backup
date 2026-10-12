@@ -129,6 +129,12 @@ TargetStatusV1 TargetStatusDocumentCodec::parse(std::string_view document) const
         .safe_to_remove = required_bool(input, "safeToRemove"),
         .storage = std::nullopt,
     };
+    result.read_only = input.value("readOnly", false);
+    if (const auto repair = input.find("repair"); repair != input.end()) {
+        try {
+            result.repair = TargetRepairStatusDocumentCodec{}.parse(repair->dump());
+        } catch (const std::exception&) {}
+    }
     validate_target_status(result);
     if (const auto storage = input.find("storage"); storage != input.end()) {
         result.storage = parse_storage(*storage);
@@ -168,6 +174,9 @@ std::string TargetStatusDocumentCodec::serialize(const TargetStatusV1& status) c
             {"spaceState", target_space_state_name(status.storage->space_state)},
         };
     }
+    document["readOnly"] = status.read_only;
+    if (status.repair)
+        document["repair"] = json::Json::parse(TargetRepairStatusDocumentCodec{}.serialize(*status.repair));
     return json::dump_json(document);
 }
 

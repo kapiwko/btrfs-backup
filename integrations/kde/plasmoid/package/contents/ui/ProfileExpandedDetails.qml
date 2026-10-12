@@ -61,6 +61,11 @@ ColumnLayout {
         text: translations.i18n("Backup target")
     }
 
+    BtrfsBackup.TargetRepairPanel {
+        Layout.fillWidth: true
+        profileStatus: details.profileStatus
+    }
+
     GridLayout {
         Layout.fillWidth: true
         columns: 2

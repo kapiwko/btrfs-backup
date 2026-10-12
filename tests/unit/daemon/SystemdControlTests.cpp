@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <array>
+#include <algorithm>
+#include <daemon/control/AuthorizedOperationCommand.hpp>
 #include <chrono>
 #include <deque>
 #include <filesystem>
@@ -446,9 +448,24 @@ void test_backend_preserves_private_systemd_diagnostic() {
     }
 }
 
+void test_repair_helper_is_asynchronous_and_uses_host_mount_namespace() {
+    FakeProfiles profiles;
+    const auto authorized = context(profiles);
+    for (const bool apply : {false, true}) {
+        const auto unit = btrfsbackup::daemon::control::authorized_target_repair_unit(authorized, apply);
+        test_helpers::expect_true("repair helper asynchronous", !unit.wait && unit.unit == "btrfs-backup-repair@default.service", "repair blocks manager or permits duplicate workers");
+        test_helpers::expect_true("repair explicit apply", (std::ranges::find(unit.command, "--apply") != unit.command.end()) == apply, "diagnosis would apply repair");
+        test_helpers::expect_true("helper prepares target", std::ranges::find(unit.command, "--prepare-target") != unit.command.end(), "helper cannot take disk offline");
+        test_helpers::expect_true("host mount namespace", std::ranges::find(unit.properties, "PrivateMounts=no") != unit.properties.end() && std::ranges::none_of(unit.properties, [](const auto& value) { return value.starts_with("PrivateTmp=") || value.starts_with("ProtectSystem=") || value.starts_with("ProtectHome="); }), "helper would unmount only a private copy");
+        test_helpers::expect_true("configuration identity carried", std::ranges::find(unit.environment, "BTRFS_BACKUP_CONFIGURATION_FINGERPRINT=fingerprint") != unit.environment.end(), "helper lost authorized identity");
+    }
+}
+
 } // namespace
 
 int main() {
+    test_repair_helper_is_asynchronous_and_uses_host_mount_namespace();
+
     test_command_adapter_builds_transient_invocation();
     test_runtime_property_failure_prevents_unit_start();
     test_device_preparation_unit_receives_secret_over_fifo();

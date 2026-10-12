@@ -20,6 +20,7 @@ class ManagerOperationalMethods final {
     int start_backup(sd_bus_message* message, sd_bus_error* error) noexcept;
     int cancel_backup(sd_bus_message* message, sd_bus_error* error) noexcept;
     int validate_target(sd_bus_message* message, sd_bus_error* error) noexcept;
+    int repair_target(sd_bus_message* message, sd_bus_error* error) noexcept;
     int eject_target(sd_bus_message* message, sd_bus_error* error) noexcept;
 
   private:

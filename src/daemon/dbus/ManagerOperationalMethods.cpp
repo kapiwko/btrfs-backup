@@ -95,6 +95,33 @@ int ManagerOperationalMethods::validate_target(sd_bus_message* message, sd_bus_e
     );
 }
 
+int ManagerOperationalMethods::repair_target(sd_bus_message* message, sd_bus_error* error) noexcept {
+    return invoke_dbus_callback(
+        [&] {
+            const char* profile_id = nullptr;
+            int apply = 0;
+            const int read_result = sd_bus_message_read(message, "sb", &profile_id, &apply);
+            if (read_result < 0)
+                return read_result;
+            const std::string profile = profile_id == nullptr ? "" : profile_id;
+            return support_.reply_operational_json(
+                message,
+                error,
+                manager_protocol::feature::repair_target,
+                profile,
+                [&] {
+                    return support_.codec().encode(operational_.repair_target(
+                        ManagerMethodSupport::caller_bus_name(message),
+                        profile,
+                        apply != 0
+                    ));
+                }
+            );
+        },
+        [&](const std::exception* exception) { return support_.set_callback_error(error, exception); }
+    );
+}
+
 int ManagerOperationalMethods::eject_target(sd_bus_message* message, sd_bus_error* error) noexcept {
     return invoke_dbus_callback(
         [&] {

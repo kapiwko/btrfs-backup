@@ -24,6 +24,7 @@ add_library(btrfsbackup-status-documents STATIC
     document/BoundedDocumentReader.cpp
     document/LatestRunHistoryDocumentReader.cpp
     document/RunStatusDocumentCodec.cpp
+    document/TargetRepairStatusDocumentCodec.cpp
     document/TargetStatusDocumentCodec.cpp
 )
 target_compile_features(btrfsbackup-status-documents PUBLIC cxx_std_23)
@@ -32,6 +33,7 @@ target_restricted_include_directories(btrfsbackup-status-documents
         state/document/BoundedDocumentReader.hpp
         state/document/LatestRunHistoryDocumentReader.hpp
         state/document/RunStatusDocumentCodec.hpp
+        state/document/TargetRepairStatusDocumentCodec.hpp
         state/document/TargetStatusDocumentCodec.hpp
 )
 target_link_libraries(btrfsbackup-status-documents
@@ -50,6 +52,7 @@ add_library(btrfsbackup-state STATIC
     persistence/BackupRunSerialization.cpp
     persistence/FilePendingMarkerStore.cpp
     persistence/FileRunStateRepository.cpp
+    persistence/FileTargetRepairStatusStore.cpp
     persistence/FileTargetStorageMeasurementStore.cpp
     persistence/JsonFileBackupRunCheckpointStore.cpp
     persistence/StatusWriter.cpp
@@ -68,6 +71,7 @@ target_restricted_include_directories(btrfsbackup-state
         state/persistence/BackupRunSerialization.hpp
         state/persistence/FilePendingMarkerStore.hpp
         state/persistence/FileRunStateRepository.hpp
+        state/persistence/FileTargetRepairStatusStore.hpp
         state/persistence/FileTargetStorageMeasurementStore.hpp
         state/persistence/JsonFileBackupRunCheckpointStore.hpp
         state/persistence/StatusWriter.hpp

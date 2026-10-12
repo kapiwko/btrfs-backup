@@ -6,10 +6,15 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantMap>
 
 class TargetStatusModel : public QObject {
     Q_OBJECT
 
+    Q_PROPERTY(bool readOnly READ readOnly NOTIFY changed)
+    Q_PROPERTY(QVariantMap repair READ repair NOTIFY changed)
+    Q_PROPERTY(bool repairRunning READ repairRunning NOTIFY changed)
+    Q_PROPERTY(bool repairRecommended READ repairRecommended NOTIFY changed)
     Q_PROPERTY(QString name READ name NOTIFY changed)
     Q_PROPERTY(QString state READ state NOTIFY changed)
     Q_PROPERTY(bool connected READ connected NOTIFY changed)
@@ -32,6 +37,10 @@ class TargetStatusModel : public QObject {
   public:
     explicit TargetStatusModel(QObject* parent = nullptr);
 
+    bool readOnly() const;
+    QVariantMap repair() const;
+    bool repairRunning() const;
+    bool repairRecommended() const;
     QString name() const;
     QString state() const;
     bool connected() const;
@@ -61,6 +70,8 @@ class TargetStatusModel : public QObject {
   private:
     void resetStorage();
 
+    bool read_only_ = false;
+    QVariantMap repair_;
     QString name_;
     QString state_ = QStringLiteral("unknown");
     bool connected_ = false;

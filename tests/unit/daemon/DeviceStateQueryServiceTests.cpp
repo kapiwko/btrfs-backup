@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <filesystem>
+#include <platform/linux/filesystem/FileLock.hpp>
 #include <optional>
 #include <string>
 #include <vector>
@@ -71,6 +72,7 @@ btrfsbackup::daemon::ManagerPaths manager_paths(const fs::path& root) {
         .target_mount_root = root / "mnt",
         .mapper_root = root / "mapper",
         .mountinfo_path = root / "unused-mountinfo",
+        .repair_lock_root = root / "repair-locks",
     };
 }
 
@@ -328,9 +330,39 @@ void test_disconnected_device_is_not_reported_as_unlocked_by_stale_mapper() {
     );
 }
 
+void test_read_only_warning_requires_verified_target() {
+    Fixture fixture("read-only");
+    auto mount = fixture.valid_mount();
+    mount.options = "ro,nodev";
+    fixture.mounts.entries = {mount};
+    test_helpers::expect_true("verified read-only target", fixture.query().read_only, "read-only target was missed");
+    fixture.mounts.entries[0].filesystem_uuid = replacement_uuid;
+    test_helpers::expect_true("foreign read-only target", !fixture.query().read_only, "foreign mount triggered repair warning");
+    fixture.mounts.entries[0] = fixture.valid_mount();
+    fixture.mounts.entries[0].options = "rw,errors=remount-ro";
+    test_helpers::expect_true("read-only option boundary", !fixture.query().read_only, "read-only policy mistaken for current state");
+}
+
+void test_stale_repair_is_interrupted_and_bound_to_target() {
+    Fixture fixture("repair-interrupted");
+    test_helpers::write_file(fixture.paths.state_root / "profiles/default/target-repair.json", R"({"schemaVersion":1,"profileId":"default","luksUuid":"11111111-2222-3333-4444-555555555555","btrfsUuid":"66666666-7777-8888-9999-aaaaaaaaaaaa","partitionUuid":"","repair":{"schemaVersion":1,"state":"running","stage":"repairing","operationId":"repair-old","updatedAt":"2026-10-12T10:00:00Z","checkExitCode":1,"metadataVerified":false,"rootsPreserved":false}})");
+    btrfsbackup::platform::linux::filesystem::FileLock worker(fixture.paths.repair_lock_root / "default.lock");
+    test_helpers::expect_true("worker acquired", worker.try_acquire(), "worker lease failed");
+    test_helpers::expect_true("live worker stays running", fixture.query().repair->state == "running", "active worker was interrupted");
+    test_helpers::expect_true("maintenance prevents safe removal", !fixture.query().safe_to_remove, "preparing target appeared safe to disconnect");
+    worker.release();
+    const auto status = fixture.query();
+    test_helpers::expect_true("stale repair interrupted", status.repair && status.repair->state == "interrupted" && !status.repair->metadata_verified && status.repair->stage == "repairing", "stale repair was presented as active or successful");
+    fixture.write_profile(replacement_uuid);
+    test_helpers::expect_true("replaced disk clears repair", !fixture.query().repair, "replacement disk inherited damage report");
+}
+
 } // namespace
 
 int main() {
+    test_read_only_warning_requires_verified_target();
+    test_stale_repair_is_interrupted_and_bound_to_target();
+
     test_verified_mount_uses_live_measurement();
     test_foreign_filesystem_uses_only_cached_measurement();
     test_matching_uuid_with_wrong_mapper_is_rejected();

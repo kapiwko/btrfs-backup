@@ -31,6 +31,7 @@ ManagerCapabilities ManagerService::get_capabilities() const {
             manager_protocol::feature::start_backup,
             manager_protocol::feature::cancel_backup,
             manager_protocol::feature::validate_target,
+            manager_protocol::feature::repair_target,
             manager_protocol::feature::eject_target,
             manager_protocol::feature::change_signals,
             manager_protocol::feature::profile_administration,

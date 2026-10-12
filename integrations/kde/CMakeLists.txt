@@ -326,6 +326,7 @@ set_source_files_properties(
         QT_QML_SINGLETON_TYPE TRUE
         QT_RESOURCE_ALIAS ProfilePresentation.qml
 )
+set_source_files_properties(models/TargetRepairPanel.qml PROPERTIES QT_RESOURCE_ALIAS TargetRepairPanel.qml)
 qt_add_qml_module(btrfsbackup_kde_models
     URI org.btrfsbackup.kde
     VERSION 1.0
@@ -333,6 +334,7 @@ qt_add_qml_module(btrfsbackup_kde_models
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/org/btrfsbackup/kde
     QML_FILES
         models/ProfilePresentation.qml
+        models/TargetRepairPanel.qml
     SOURCES
         models/BackupHistoryModel.cpp
         models/BackupHistoryModel.hpp
@@ -905,6 +907,16 @@ if(BUILD_TESTING)
                 -import ${CMAKE_BINARY_DIR}
                 -o -,txt
         )
+        add_test(
+            NAME kde-target-repair
+            COMMAND
+                ${CMAKE_COMMAND} -E env
+                QT_QPA_PLATFORM=offscreen
+                ${QML_TEST_RUNNER_EXECUTABLE}
+                -input ${CMAKE_CURRENT_SOURCE_DIR}/models/tests/target-repair.qml
+                -import ${CMAKE_BINARY_DIR}
+                -o -,txt
+        )
         set_tests_properties(
             kde-restore-success
             kde-kcm-profile-unlocking-layout
@@ -912,6 +924,7 @@ if(BUILD_TESTING)
             kde-kcm-profile-sources-actions
             kde-kcm-unsupported-profile-retirement
             kde-profile-presentation
+            kde-target-repair
             PROPERTIES
                 LABELS kde
                 TIMEOUT 10

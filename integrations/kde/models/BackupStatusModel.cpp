@@ -240,6 +240,14 @@ void BackupStatusModel::refreshNow() {
 void BackupStatusModel::startBackup() {
     requestOperation(QLatin1String(btrfsbackup::manager_protocol::method::start_backup), {profile_});
 }
+bool BackupStatusModel::repairSupported() const {
+    return directory_ != nullptr && directory_->supports(QLatin1String(btrfsbackup::manager_protocol::feature::repair_target));
+}
+void BackupStatusModel::repairTarget(bool apply) {
+    if (target_.repairRunning() || !target_.connected())
+        return;
+    requestOperation(QLatin1String(btrfsbackup::manager_protocol::method::repair_target), {profile_, apply});
+}
 void BackupStatusModel::validateTarget() {
     requestOperation(QLatin1String(btrfsbackup::manager_protocol::method::validate_target), {profile_});
 }
@@ -447,6 +455,7 @@ void BackupStatusModel::requestOperation(const QString& method, const QVariantLi
         {QLatin1String(btrfsbackup::manager_protocol::method::start_backup), QLatin1String(btrfsbackup::manager_protocol::feature::start_backup)},
         {QLatin1String(btrfsbackup::manager_protocol::method::cancel_backup), QLatin1String(btrfsbackup::manager_protocol::feature::cancel_backup)},
         {QLatin1String(btrfsbackup::manager_protocol::method::validate_target), QLatin1String(btrfsbackup::manager_protocol::feature::validate_target)},
+        {QLatin1String(btrfsbackup::manager_protocol::method::repair_target), QLatin1String(btrfsbackup::manager_protocol::feature::repair_target)},
         {QLatin1String(btrfsbackup::manager_protocol::method::eject_target), QLatin1String(btrfsbackup::manager_protocol::feature::eject_target)},
         {QLatin1String(btrfsbackup::manager_protocol::method::set_profile_enabled), QLatin1String(btrfsbackup::manager_protocol::feature::profile_activation)},
     };

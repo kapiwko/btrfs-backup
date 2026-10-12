@@ -572,14 +572,15 @@ void Fixture::verify_profile_update_and_signals() {
     );
     fs::remove(root_ / "polkit.log.allow");
 
+    write_file(root_ / "state/profiles/default/target-repair.json", "{}");
     std::vector<ChildProcess> watchers;
-    for (const std::string signal : {"ProfilesChanged", "StatusChanged", "HistoryChanged"}) {
+    for (const std::string signal : {"ProfilesChanged", "StatusChanged", "HistoryChanged", "DeviceStateChanged"}) {
         auto command = busctl_prefix();
         command.insert(command.end(), {"wait", std::string(service), std::string(object), std::string(interface), signal});
         watchers.emplace_back(std::move(command), root_ / (signal + ".log"));
     }
     std::this_thread::sleep_for(100ms);
-    for (const fs::path& path : {root_ / "public/default.json", root_ / "status/default/current.json", root_ / "history/default/last.json"}) {
+    for (const fs::path& path : {root_ / "public/default.json", root_ / "status/default/current.json", root_ / "history/default/last.json", root_ / "state/profiles/default/target-repair.json"}) {
         const fs::path next = path.string() + ".next";
         fs::copy_file(path, next, fs::copy_options::overwrite_existing);
         fs::rename(next, path);
@@ -604,6 +605,9 @@ void Fixture::verify_profile_update_and_signals() {
 void Fixture::verify_authorization_and_errors() {
     static_cast<void>(call("StartBackup", {"s", "default"}));
     static_cast<void>(call("ValidateTarget", {"s", "default"}));
+    const auto diagnose = call("RepairTarget", {"sb", "default", "false"});
+    const auto repair = call("RepairTarget", {"sb", "default", "true"});
+    require(diagnose.status != 0 && repair.status != 0, "unauthorized disk maintenance was accepted");
     const auto browse = call("OpenBrowseSession", {"s", "default"});
     const int coverage_descriptor = ::open((root_ / "public/default.json").c_str(), O_PATH);
     require(coverage_descriptor >= 0, "cannot open coverage fixture with O_PATH");
@@ -620,6 +624,7 @@ void Fixture::verify_authorization_and_errors() {
         "coverage accepted a descriptor that was not opened with O_PATH: " + invalid_coverage.output
     );
     const std::string polkit_log = read_file(root_ / "polkit.log");
+    require_contains(polkit_log, "io.github.btrfsbackup.repair-target", "repair request used the wrong polkit action");
     require_contains(polkit_log, "io.github.btrfsbackup.start-backup", "start request used the wrong polkit action");
     require_contains(polkit_log, "io.github.btrfsbackup.validate-target", "validate request used the wrong polkit action");
     require_contains(polkit_log, "io.github.btrfsbackup.manage-profile-configuration", "profile update used the wrong polkit action");

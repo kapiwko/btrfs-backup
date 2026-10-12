@@ -94,6 +94,12 @@ class RecordingBackend final : public IOperationalControlBackend {
         effects.push_back("validate:" + std::string(context.profile_id.value()));
     }
 
+    void repair_target(const AuthorizedOperationContext& context, bool apply) override {
+        require_version(context);
+        contexts.push_back(context);
+        effects.push_back(apply ? "repair" : "diagnose");
+    }
+
     void eject_target(const AuthorizedOperationContext& context) override {
         require_version(context);
         if (fail_eject)
@@ -301,9 +307,41 @@ void test_profile_change_during_authorization() {
     test_helpers::expect_true("changed profile effect", backend.effects.empty(), "changed profile reached effect");
 }
 
+void test_repair_requires_fresh_authorization_and_idle_browse_sessions() {
+    RecordingAuthorizer authorizer;
+    RecordingBackend backend;
+    int prepared = 0;
+    int completed = 0;
+    bool busy = false;
+    OperationalControlService service(authorizer, backend, {}, [&](const ProfileId&) {
+        if (busy) throw ManagerOperationError(ManagerErrorCode::Conflict, "busy browse session");
+        ++prepared; }, [&](const ProfileId&) { ++completed; });
+    const auto diagnosis = service.repair_target(":1.70", "default", false);
+    test_helpers::expect_true("diagnosis accepted", diagnosis.accepted && diagnosis.operation == "repair-target", "diagnosis was not accepted");
+    (void)service.repair_target(":1.70", "default", true);
+    test_helpers::expect_true("explicit apply", backend.effects == std::vector<std::string>{"diagnose", "repair"}, "diagnosis applied repair");
+    test_helpers::expect_true("dedicated authorization", authorizer.actions == std::vector<ManagerAuthorizationAction>(2, ManagerAuthorizationAction::RepairTarget), "repair reused backup authorization");
+    test_helpers::expect_true("browse lifecycle", prepared == 2 && completed == 2, "browse reservation leaked");
+    authorizer.allowed = false;
+    expect_manager_error("repair denied", ManagerErrorCode::NotAuthorized, [&] { (void)service.repair_target(":1.70", "default", true); });
+    test_helpers::expect_true("denied repair preserves sessions", prepared == 2, "denied repair closed sessions");
+    authorizer.allowed = true;
+    busy = true;
+    expect_manager_error("busy repair", ManagerErrorCode::Conflict, [&] { (void)service.repair_target(":1.70", "default", true); });
+    test_helpers::expect_true("busy repair has no effect", backend.effects.size() == 2, "busy repair reached storage");
+    busy = false;
+    authorizer.during_authorization = [&] { backend.version.generation = ConfigurationGeneration{"generation-2"}; };
+    expect_manager_error("repair identity changed", ManagerErrorCode::Conflict, [&] { (void)service.repair_target(":1.70", "default", true); });
+    test_helpers::expect_true("failed repair releases reservation", prepared == completed && backend.effects.size() == 2, "failed repair leaked reservation or changed storage");
+    authorizer.during_authorization = [&] { authorizer.active = false; };
+    expect_manager_error("repair caller disconnected", ManagerErrorCode::NotAuthorized, [&] { (void)service.repair_target(":1.70", "default", false); });
+}
+
 } // namespace
 
 int main() {
+    test_repair_requires_fresh_authorization_and_idle_browse_sessions();
+
     test_authorized_operations();
     test_denied_operation_has_no_effect();
     test_cancellation_outcomes();

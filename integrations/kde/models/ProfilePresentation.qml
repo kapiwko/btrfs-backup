@@ -7,7 +7,8 @@ import QtQml
 
 QtObject {
     function hasFailure(profileStatus) {
-        return (profileStatus?.lastError?.length ?? 0) > 0
+        return (profileStatus?.target?.repairRecommended ?? false)
+            || (profileStatus?.lastError?.length ?? 0) > 0
             || !(profileStatus?.configurationValid ?? false)
             || (profileStatus?.run?.state ?? "") === "failed"
     }
@@ -81,7 +82,9 @@ QtObject {
     }
 
     function canStart(profileStatus) {
-        return (profileStatus?.managerConnected ?? false)
+        return !(profileStatus?.target?.repairRecommended ?? false)
+            && !(profileStatus?.target?.repairRunning ?? false)
+            && (profileStatus?.managerConnected ?? false)
             && !(profileStatus?.operationPending ?? false)
             && !isRunning(profileStatus?.run?.state ?? "")
             && (profileStatus?.target?.connected ?? false)
@@ -95,14 +98,16 @@ QtObject {
     }
 
     function canBrowse(profileStatus) {
-        return (profileStatus?.browseSupported ?? false)
+        return !(profileStatus?.target?.repairRunning ?? false)
+            && (profileStatus?.browseSupported ?? false)
             && (profileStatus?.managerConnected ?? false)
             && (profileStatus?.target?.connected ?? false)
             && !(profileStatus?.operationPending ?? false)
     }
 
     function canEject(profileStatus) {
-        return (profileStatus?.managerConnected ?? false)
+        return !(profileStatus?.target?.repairRunning ?? false)
+            && (profileStatus?.managerConnected ?? false)
             && (profileStatus?.target?.connected ?? false)
             && !(profileStatus?.operationPending ?? false)
             && !isRunning(profileStatus?.run?.state ?? "")

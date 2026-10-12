@@ -95,9 +95,26 @@ void test_lock_rejects_symbolic_link() {
     fs::remove_all(root);
 }
 
+void test_live_maintenance_lease_is_not_confused_with_stale_file() {
+    const auto root = test_helpers::test_root("file-lock", "probe");
+    const auto path = root / "repair.lock";
+    const auto held = [&] { return btrfsbackup::platform::linux::filesystem::file_lock_held(path); };
+    test_helpers::expect_true("missing lease", !held(), "missing lease was running");
+    btrfsbackup::platform::linux::filesystem::FileLock lease(path);
+    test_helpers::expect_true("acquire lease", lease.try_acquire(), "lease unavailable");
+    test_helpers::expect_true("running lease", held(), "running operation appeared interrupted");
+    lease.release();
+    test_helpers::expect_true("stale lease", !held(), "stale lease appeared running");
+    fs::create_symlink(path, root / "link");
+    test_helpers::expect_validation_error("lease symlink rejected", [&] { (void)btrfsbackup::platform::linux::filesystem::file_lock_held(root / "link"); }, "cannot inspect");
+    fs::remove_all(root);
+}
+
 } // namespace
 
 int main() {
+    test_live_maintenance_lease_is_not_confused_with_stale_file();
+
     test_lock_lifecycle();
     test_lock_released_by_destructor();
     test_shared_locks_block_exclusive_until_last_release();

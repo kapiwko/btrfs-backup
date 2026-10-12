@@ -36,6 +36,7 @@ class BackupStatusModel : public QObject {
     Q_PROPERTY(QString lastOperation READ lastOperation NOTIFY operationChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY errorChanged)
     Q_PROPERTY(QString lastErrorCode READ lastErrorCode NOTIFY errorChanged)
+    Q_PROPERTY(bool repairSupported READ repairSupported NOTIFY managerConnectedChanged)
     Q_PROPERTY(bool browseSupported READ browseSupported NOTIFY managerConnectedChanged)
     Q_PROPERTY(int historyLimit READ historyLimit WRITE setHistoryLimit NOTIFY historyLimitChanged)
     Q_PROPERTY(ProfileDirectoryModel* directory READ directory WRITE setDirectory NOTIFY directoryChanged)
@@ -60,6 +61,7 @@ class BackupStatusModel : public QObject {
     QString lastError() const;
     QString lastErrorCode() const;
     bool browseSupported() const;
+    bool repairSupported() const;
     int historyLimit() const;
     void setHistoryLimit(int limit);
     ProfileDirectoryModel* directory() const;
@@ -71,6 +73,7 @@ class BackupStatusModel : public QObject {
     Q_INVOKABLE void startBackup();
     Q_INVOKABLE void cancelBackup();
     Q_INVOKABLE void validateTarget();
+    Q_INVOKABLE void repairTarget(bool apply);
     Q_INVOKABLE void ejectTarget();
     Q_INVOKABLE void setProfileEnabled(bool enabled);
     Q_INVOKABLE void browseBackups();

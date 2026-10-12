@@ -97,3 +97,11 @@ Comment=A backup target check was cancelled
 Comment[pl]=Sprawdzanie nośnika kopii zapasowej zostało anulowane
 Action=
 Urgency=Normal
+
+[Event/targetRepairRequired]
+Name=Backup disk needs attention
+Name[pl]=Dysk kopii zapasowej wymaga sprawdzenia
+Comment=The backup disk is read-only or a metadata check requires attention
+Comment[pl]=Dysk kopii zapasowej jest tylko do odczytu lub kontrola metadanych wykryła problem
+Action=Popup
+Urgency=Critical

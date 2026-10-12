@@ -22,6 +22,11 @@
     <message>Authentication is required to validate a Btrfs backup target</message>
     <defaults><allow_any>no</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>yes</allow_active></defaults>
   </action>
+  <action id="io.github.btrfsbackup.repair-target">
+    <description>Check or repair a Btrfs backup target</description>
+    <message>Authentication is required to take the backup target offline for diagnosis or repair</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+  </action>
   <action id="io.github.btrfsbackup.eject-target">
     <description>Eject a Btrfs backup target</description>
     <message>Authentication is required to eject a Btrfs backup target</message>

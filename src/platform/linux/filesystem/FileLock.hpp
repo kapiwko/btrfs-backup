@@ -15,6 +15,8 @@ std::filesystem::path default_lock_root();
 std::filesystem::path profile_lock_path(const std::filesystem::path& lock_root, const ProfileId& profile_id);
 std::filesystem::path target_lock_path(const std::filesystem::path& lock_root, const btrfsbackup::config::LuksUuid& luks_uuid);
 
+[[nodiscard]] bool file_lock_held(const std::filesystem::path& path);
+
 class FileLock {
   public:
     explicit FileLock(std::filesystem::path path);

@@ -18,6 +18,8 @@
 #include <platform/linux/storage/DeviceInfo.hpp>
 #include <platform/linux/storage/MountInfo.hpp>
 #include <state/persistence/FileTargetStorageMeasurementStore.hpp>
+#include <state/persistence/FileTargetRepairStatusStore.hpp>
+#include <platform/linux/filesystem/FileLock.hpp>
 
 namespace fs = std::filesystem;
 
@@ -139,6 +141,16 @@ TargetStatus DeviceStateQueryService::get_device_state(
         };
     }
 
+    auto repair = state::FileTargetRepairStatusStore(paths.state_root).read_matching(profile);
+    if (repair && repair->state == "running") {
+        try {
+            if (!platform::linux::filesystem::file_lock_held(paths.repair_lock_root / (profile_id + ".lock")))
+                repair->state = "interrupted";
+        } catch (const std::exception&) {
+            repair->state = "interrupted";
+        }
+    }
+    const bool read_only = target_mounted && ("," + mounted_entry->options + ",").find(",ro,") != std::string::npos;
     return {
         .profile_id = profile_id,
         .target_name = std::string(profile.target.mapper_name.value()),
@@ -146,8 +158,10 @@ TargetStatus DeviceStateQueryService::get_device_state(
         .connected = connected,
         .unlocked = unlocked,
         .mounted = target_mounted,
-        .safe_to_remove = safe_to_remove,
+        .safe_to_remove = safe_to_remove && !(repair && repair->state == "running"),
         .storage = storage,
+        .read_only = read_only,
+        .repair = repair,
     };
 }
 

@@ -80,6 +80,7 @@ target_link_libraries(btrfsbackup-platform-linux-filesystem
 
 add_library(btrfsbackup-platform-linux-storage STATIC
     storage/BlockDeviceMetadata.cpp
+    storage/BtrfsRepairPreparation.cpp
     storage/BtrfsRepairReport.cpp
     storage/BtrfsRepairSession.cpp
     storage/BtrfsRepairWorkflow.cpp
@@ -138,6 +139,7 @@ target_link_libraries(btrfsbackup-platform-linux-restore
 target_restricted_include_directories(btrfsbackup-platform-linux-storage
     PUBLIC_HEADERS
         platform/linux/storage/BlockDeviceMetadata.hpp
+        platform/linux/storage/BtrfsRepairPreparation.hpp
         platform/linux/storage/BtrfsRepairReport.hpp
         platform/linux/storage/BtrfsRepairSession.hpp
         platform/linux/storage/BtrfsRepairWorkflow.hpp

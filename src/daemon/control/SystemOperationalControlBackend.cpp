@@ -137,6 +137,11 @@ void SystemOperationalControlBackend::run_target_validation(
     throw_job_error(result.error(), "validating target");
 }
 
+void SystemOperationalControlBackend::repair_target(const AuthorizedOperationContext& context, bool apply) {
+    require_profile_version(context);
+    require_job_accepted(units_.start_transient_unit(authorized_target_repair_unit(context, apply)), "starting target maintenance");
+}
+
 void SystemOperationalControlBackend::eject_target(const AuthorizedOperationContext& context) {
     require_profile_version(context);
     require_job_accepted(units_.start_transient_unit(authorized_target_eject_unit(context)), "ejecting target");

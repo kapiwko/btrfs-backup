@@ -342,6 +342,7 @@ void BackupProgressMonitor::apply_target_status(const Profile& profile, const QS
         return;
     }
     target_statuses_.insert(profile.id, *decoded_target);
+    terminal_notifications_.publish_target_repair(profile.id, profile.name, decoded_target->read_only, decoded_target->repair.value(QStringLiteral("state")).toString(), decoded_target->repair.value(QStringLiteral("operationId")).toString());
     evaluate_target_storage(profile, *decoded_target, BackupReminderSettings::load());
 }
 

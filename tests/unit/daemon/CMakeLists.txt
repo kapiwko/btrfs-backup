@@ -39,6 +39,7 @@ add_btrfsbackup_test(
     device-state-query-service-tests
     btrfsbackup-daemon-query
     btrfsbackup-config-json
+    btrfsbackup-platform-linux-filesystem
     btrfsbackup-state
 )
 

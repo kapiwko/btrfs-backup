@@ -161,7 +161,7 @@ assert_delegated_methods(
 )
 assert_delegated_methods(
     operational_methods
-    start_backup cancel_backup validate_target eject_target
+    start_backup cancel_backup validate_target repair_target eject_target
 )
 assert_delegated_methods(
     profile_methods
@@ -226,6 +226,17 @@ assert_authorized_method(
     "<methodname=\"ValidateTarget\"><argname=\"profileId\"type=\"s\"direction=\"in\"/><argname=\"payload\"type=\"s\"direction=\"out\"/></method>"
     ValidateTarget io.github.btrfsbackup.validate-target
 )
+assert_authorized_method(
+    repair_target RepairTarget sb s
+    "<methodname=\"RepairTarget\"><argname=\"profileId\"type=\"s\"direction=\"in\"/><argname=\"apply\"type=\"b\"direction=\"in\"/><argname=\"payload\"type=\"s\"direction=\"out\"/></method>"
+    RepairTarget io.github.btrfsbackup.repair-target
+)
+assert_contains(
+    "${compact_polkit_policy}"
+    "<actionid=\"io.github.btrfsbackup.repair-target\"><description>CheckorrepairaBtrfsbackuptarget</description><message>Authenticationisrequiredtotakethebackuptargetofflinefordiagnosisorrepair</message><defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults></action>"
+    "fresh active administrator authorization for disk maintenance"
+)
+
 assert_authorized_method(
     eject_target EjectTarget s s
     "<methodname=\"EjectTarget\"><argname=\"profileId\"type=\"s\"direction=\"in\"/><argname=\"payload\"type=\"s\"direction=\"out\"/></method>"

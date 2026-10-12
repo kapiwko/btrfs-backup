@@ -5,6 +5,7 @@
 #pragma once
 
 #include <QString>
+#include <QVariantMap>
 
 #include <optional>
 
@@ -29,6 +30,8 @@ struct TargetStatus {
     bool mounted = false;
     bool safe_to_remove = false;
     std::optional<TargetStorageStatus> storage;
+    bool read_only = false;
+    QVariantMap repair{};
 };
 
 [[nodiscard]] std::optional<TargetStatus> parse_target_status(const QString& payload);

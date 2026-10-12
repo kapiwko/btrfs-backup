@@ -488,3 +488,24 @@ Installed units and the shared process adapter restrict `PATH` to `/usr/bin`.
 The adapter resolves bare executable names directly below `/usr/bin` and uses
 `posix_spawn()` without path searching. This also applies to manually started
 root commands and to subprocesses launched by trusted hooks.
+
+## Offline repair through the desktop
+
+`RepairTarget` uses a distinct `io.github.btrfsbackup.repair-target` action with
+`auth_admin` for the active session and no retained authorization. Diagnosis and
+repair both require authentication because preparation unmounts the target.
+The manager revalidates the authorized profile before starting a fixed per-profile
+transient unit. The worker revalidates the generation and fingerprint under its
+profile and target locks, and repeats identity checks before original-device
+operations. Busy browse leases prevent preparation. There is no automatic repair,
+force unmount, format, or snapshot deletion in this path.
+
+The repair worker deliberately shares PID 1's mount namespace: a filesystem
+sandbox would only unmount a private copy. It rejects preparation if those
+namespaces differ. It retains a restrictive umask, no-new-privileges and process
+hardening, but cannot use filesystem namespace isolation for this operation.
+Normal offline, single-device, metadata backup, trial repair, independent checks
+and protected-root comparison guards still apply. Public status contains only
+validated stage/result fields; private command output and metadata images are
+never included in the D-Bus response. A persistent report cannot prove liveness;
+a separate held worker lock distinguishes active work from an interruption.

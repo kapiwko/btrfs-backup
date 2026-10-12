@@ -19,6 +19,7 @@ enum class ManagerAuthorizationAction {
     StartBackup,
     CancelBackup,
     ValidateTarget,
+    RepairTarget,
     EjectTarget,
     ManageProfileConfiguration,
     DeleteProfileConfiguration,
@@ -77,6 +78,7 @@ class IOperationalControlBackend {
         const AuthorizedOperationContext& context
     ) = 0;
     virtual void validate_target(const AuthorizedOperationContext& context) = 0;
+    virtual void repair_target(const AuthorizedOperationContext& context, bool apply) = 0;
     virtual void eject_target(const AuthorizedOperationContext& context) = 0;
 };
 
@@ -103,6 +105,7 @@ class OperationalControlService {
         const std::string& caller_bus_name,
         const std::string& profile_id
     );
+    [[nodiscard]] OperationResult repair_target(const std::string& caller_bus_name, const std::string& profile_id, bool apply);
     [[nodiscard]] OperationResult eject_target(
         const std::string& caller_bus_name,
         const std::string& profile_id

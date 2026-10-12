@@ -372,9 +372,28 @@ void test_backup_reminders_are_deduplicated_per_threshold() {
     );
 }
 
+void test_repair_notifications_follow_verified_transitions() {
+    QTemporaryDir directory;
+    std::vector<TerminalNotificationMessage> published;
+    TerminalNotificationService notifications(directory.filePath("notifications.json"), [&](const TerminalNotificationMessage& message) { published.push_back(message); });
+    notifications.publish_target_repair("default", "Home", true, {}, {});
+    notifications.publish_target_repair("default", "Home", true, {}, {});
+    expect(published.size() == 1, "read-only warning repeats");
+    notifications.publish_target_repair("default", "Home", false, "running", "repair-1");
+    expect(published.size() == 1, "running repair emits failure");
+    notifications.publish_target_repair("default", "Home", false, "repair-required", "repair-1");
+    notifications.publish_target_repair("default", "Home", false, "repair-required", "repair-1");
+    expect(published.size() == 2 && published.back().event_id == "targetRepairRequired", "confirmed repair warning is absent or repeated");
+    notifications.publish_target_repair("default", "Home", false, "repaired", "repair-2");
+    notifications.publish_target_repair("default", "Home", true, {}, {});
+    expect(published.size() == 3, "verified repair did not reset the warning");
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
+    test_repair_notifications_follow_verified_transitions();
+
     QCoreApplication application(argc, argv);
     KLocalizedString::setApplicationDomain("plasma_applet_org.btrfsbackup.plasmoid");
     test_terminal_notifications_are_persistent_and_deduplicated();

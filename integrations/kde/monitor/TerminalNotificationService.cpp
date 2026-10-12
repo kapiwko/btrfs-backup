@@ -187,6 +187,22 @@ void TerminalNotificationService::publish_target_storage(
     publisher_(message);
 }
 
+void TerminalNotificationService::publish_target_repair(const QString& profile_id, const QString& profile_name, bool read_only, const QString& state, const QString& operation_id) {
+    const auto event = QStringLiteral("targetRepairRequired");
+    if (profile_id.isEmpty() || state == QStringLiteral("running"))
+        return;
+    const bool attention = read_only || state == QStringLiteral("repair-required") || state == QStringLiteral("unsupported") ||
+        state == QStringLiteral("failed") || state == QStringLiteral("interrupted");
+    if (!attention) {
+        if (state == QStringLiteral("healthy") || state == QStringLiteral("repaired"))
+            deduplicator_.clear(profile_id, event);
+        return;
+    }
+    if (!deduplicator_.claim(profile_id, operation_id.isEmpty() ? QStringLiteral("readonly-target") : operation_id + state, event))
+        return;
+    publisher_({.event_id = event, .title = i18n("Backup disk needs attention"), .text = state == QStringLiteral("repair-required") ? i18n("The disk for “%1” requires metadata repair. Open the profile to review diagnostics and start repair.", display_name(profile_id, profile_name)) : i18n("Check the disk for “%1” before the next backup. Open the profile for disk diagnostics.", display_name(profile_id, profile_name)), .error_code = state == QStringLiteral("repair-required") ? QStringLiteral("target.repair-required") : QStringLiteral("target.diagnosis-required"), .profile_id = profile_id});
+}
+
 void TerminalNotificationService::publish_to_desktop(const TerminalNotificationMessage& message) {
     auto* notification = new KNotification(message.event_id, KNotification::CloseOnTimeout);
     notification->setComponentName(QLatin1String(notification_component));

@@ -11,6 +11,21 @@ TargetStatusModel::TargetStatusModel(QObject* parent)
     : QObject(parent) {
 }
 
+bool TargetStatusModel::readOnly() const {
+    return read_only_;
+}
+QVariantMap TargetStatusModel::repair() const {
+    return repair_;
+}
+bool TargetStatusModel::repairRunning() const {
+    return repair_.value(QStringLiteral("state")).toString() == QStringLiteral("running");
+}
+bool TargetStatusModel::repairRecommended() const {
+    const auto state = repair_.value(QStringLiteral("state")).toString();
+    return read_only_ || state == QStringLiteral("repair-required") || state == QStringLiteral("unsupported") ||
+        state == QStringLiteral("failed") || state == QStringLiteral("interrupted");
+}
+
 QString TargetStatusModel::name() const {
     return name_;
 }
@@ -100,6 +115,8 @@ bool TargetStatusModel::apply(const QString& profile_id, const QString& payload)
         return false;
     }
 
+    read_only_ = target->read_only;
+    repair_ = target->repair;
     name_ = target->target_name;
     state_ = target->state;
     connected_ = target->connected;
@@ -122,6 +139,8 @@ bool TargetStatusModel::apply(const QString& profile_id, const QString& payload)
 }
 
 void TargetStatusModel::reset() {
+    read_only_ = false;
+    repair_.clear();
     name_.clear();
     state_ = QStringLiteral("unknown");
     connected_ = false;

@@ -12,6 +12,7 @@ if(BUILD_SYSTEM_MANAGER)
         btrfsbackup-backup-ports
     )
 endif()
+add_btrfsbackup_test(btrfsbackup-btrfs-repair-preparation-tests linux/storage/BtrfsRepairPreparationTests.cpp btrfs-repair-preparation-tests btrfsbackup-platform-linux-storage)
 add_btrfsbackup_test(
     btrfsbackup-btrfs-repair-tests
     linux/storage/BtrfsRepairWorkflowTests.cpp

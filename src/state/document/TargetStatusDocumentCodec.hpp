@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include <core/RuntimeTime.hpp>
+#include <state/document/TargetRepairStatusDocumentCodec.hpp>
 
 namespace btrfsbackup::state {
 namespace document {
@@ -38,6 +39,8 @@ struct TargetStatusV1 {
     bool mounted = false;
     bool safe_to_remove = false;
     std::optional<TargetStorageStatusV1> storage;
+    bool read_only = false;
+    std::optional<TargetRepairStatusV1> repair = std::nullopt;
 };
 
 class TargetStatusDocumentCodec {

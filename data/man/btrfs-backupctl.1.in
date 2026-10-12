@@ -48,6 +48,10 @@ remain unchanged and separate metadata checks must pass. Use
 .BI --recovery-root " PATH"
 to select private root-owned storage for images and reports. The target
 remains unmounted. Metadata images are not full data backups.
+With
+.BR --prepare-target ,
+unlock the configured target if needed and unmount its top-level mount under
+exclusive locks before diagnosis; additional mounts and busy targets are refused.
 .TP
 .B status
 Show current status, read history, or watch for status changes.

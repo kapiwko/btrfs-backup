@@ -80,9 +80,23 @@ void test_wrong_profile_preserves_last_state() {
     expect(model.state() == QStringLiteral("mounted"), "rejected status changed the model");
 }
 
+void test_repair_attention_progress_and_reset() {
+    TargetStatusModel model;
+    expect(model.apply("default", payload(QStringLiteral(R"(,"readOnly":true)"))), "read-only status rejected");
+    expect(model.readOnly() && model.repairRecommended() && !model.repairRunning(), "read-only target lacks warning");
+    expect(model.apply("default", payload(QStringLiteral(R"(,"repair":{"schemaVersion":1,"state":"running","stage":"trial-repair","operationId":"repair-1","updatedAt":"2026-10-12T10:00:00Z","checkExitCode":1,"metadataVerified":false,"rootsPreserved":false})"))), "repair progress rejected");
+    expect(model.repairRunning() && !model.readOnly() && model.repair().value("stage") == "trial-repair", "progress was not applied");
+    expect(model.apply("default", payload(QStringLiteral(R"(,"repair":{"schemaVersion":1,"state":"interrupted","stage":"repairing","operationId":"repair-1","updatedAt":"2026-10-12T10:00:00Z","checkExitCode":1,"metadataVerified":false,"rootsPreserved":false})"))), "interrupted progress rejected");
+    expect(!model.repairRunning() && model.repairRecommended(), "interrupted operation lacks warning");
+    model.reset();
+    expect(model.repair().isEmpty() && !model.repairRecommended() && !model.repairRunning() && !model.readOnly(), "reset retained repair state");
+}
+
 } // namespace
 
 int main() {
+    test_repair_attention_progress_and_reset();
+
     QLocale::setDefault(QLocale(QLocale::Polish, QLocale::Poland));
     test_applies_lifecycle_and_storage();
     test_capability_and_reset_clear_storage();
