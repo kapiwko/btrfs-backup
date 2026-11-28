@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include <backup/model/BackupRunEvent.hpp>
 #include <backup/ports/IBackupRunEventSink.hpp>
@@ -39,6 +40,7 @@ class RunStatusProjection final : public btrfsbackup::backup::IBackupRunEventSin
     bool run_started_ = false;
     int last_overall_progress_ = -1;
     std::uint64_t run_bytes_processed_ = 0;
+    std::string last_phase_ = "run-started";
 };
 
 } // namespace btrfsbackup::state

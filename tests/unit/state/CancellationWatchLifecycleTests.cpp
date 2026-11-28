@@ -90,6 +90,7 @@ void test_request_propagates_to_cancellation_token() {
         "watch did not request cancellation"
     );
     test_helpers::expect_true("completed watch close", !watch->close().has_value(), "completed watch did not close cleanly");
+    test_helpers::expect_contains("explicit request reason", cancellation.reason(), "run cancellation API");
 }
 
 } // namespace

@@ -208,10 +208,12 @@ ColumnLayout {
     }
 
     Kirigami.InlineMessage {
+        objectName: "runResultMessage"
         Layout.fillWidth: true
         visible: details.profileStatus.lastError.length > 0
             || details.profileStatus.run.errorCode.length > 0
-        type: Kirigami.MessageType.Error
+        type: details.profileStatus.lastError.length === 0 && details.profileStatus.run.state === "cancelled"
+            ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
         text: details.profileStatus.lastError || details.statusLabel
     }
 

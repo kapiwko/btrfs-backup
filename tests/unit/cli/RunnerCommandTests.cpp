@@ -241,8 +241,8 @@ class CancellationAwareTransferPipeline final : public btrfsbackup::backup::tran
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }
         return {
-            .producer = btrfsbackup::backup::transfer::TransferSideResult::exited(143),
-            .consumer = btrfsbackup::backup::transfer::TransferSideResult::exited(143),
+            .producer = btrfsbackup::backup::transfer::TransferSideResult::exited(143, "send interrupted"),
+            .consumer = btrfsbackup::backup::transfer::TransferSideResult::exited(143, "receive interrupted"),
             .cancelled = true,
         };
     }
@@ -1922,6 +1922,10 @@ void test_runner_execute_honors_cancel_request_during_transfer() {
     btrfsbackup::config::json::Json current_json = btrfsbackup::config::json::load_json_file(current);
     test_helpers::expect_eq("execute cancel status state", current_json.at("state").get<std::string>(), "cancelled");
     test_helpers::expect_eq("execute cancel code", current_json.at("errorCode").get<std::string>(), "backup.cancelled");
+    const auto history = btrfsbackup::config::json::load_json_file(root / "history" / "default" / "last.json");
+    test_helpers::expect_contains("API cancellation reason persisted", history.at("details").at("cancellationReason").get<std::string>(), "run cancellation API");
+    test_helpers::expect_eq("API cancellation phase persisted", history.at("details").at("interruptedPhase").get<std::string>(), "transferring");
+    test_helpers::expect_true("API cancellation reason private", !current_json.contains("details") && !current_json.contains("cancellationReason"), "private reason leaked into public status");
     test_helpers::expect_true(
         "execute cancel request cleaned",
         !btrfsbackup::state::cancel_requested(profile_state_dir),
@@ -2003,6 +2007,17 @@ void test_runner_execute_handles_sigint_as_cancelled_with_recovery_marker() {
     test_helpers::expect_true("SIGINT cancelled result", run.at("cancelled").get<bool>(), "run should report cancellation");
     test_helpers::expect_eq("SIGINT status state", current.at("state").get<std::string>(), "cancelled");
     test_helpers::expect_eq("SIGINT status code", current.at("errorCode").get<std::string>(), "backup.cancelled");
+    const auto history = btrfsbackup::config::json::load_json_file(root / "history" / "default" / "last.json");
+    const std::string reason = history.at("details").at("cancellationReason").get<std::string>();
+    test_helpers::expect_contains("SIGINT reason persisted", reason, "SIGINT");
+    test_helpers::expect_contains("SIGINT sender PID persisted", reason, "PID " + std::to_string(getpid()));
+    test_helpers::expect_contains("SIGINT sender UID persisted", reason, "UID " + std::to_string(getuid()));
+    const std::string diagnostic = history.at("errorMessage").get<std::string>();
+    test_helpers::expect_contains("SIGINT reason in error message", diagnostic, reason);
+    test_helpers::expect_contains("producer exit code persisted", diagnostic, "Producer exit code: 143");
+    test_helpers::expect_contains("producer stderr persisted", diagnostic, "send interrupted");
+    test_helpers::expect_contains("consumer stderr persisted", diagnostic, "receive interrupted");
+    test_helpers::expect_true("SIGINT reason private", !current.contains("details") && !current.contains("cancellationReason"), "signal sender leaked into public status");
     test_helpers::expect_true(
         "SIGINT recovery marker",
         fs::is_regular_file(profile_state_dir / "pending-root"),
@@ -2032,7 +2047,7 @@ void test_runner_presents_degraded_completion_as_success_with_warnings() {
                     .message = "could not persist terminal status",
                 },
             },
-        };
+    };
     std::ostringstream output;
 
     const int exit_code = btrfsbackup::cli::runner::present_runner_execution(result, output);

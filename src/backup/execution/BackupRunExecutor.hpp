@@ -46,6 +46,7 @@ class BackupRunExecutor {
     static void emit_cancelled(
         IBackupRunEventSink& events,
         const BackupRunPlan& plan,
+        const CancellationToken& cancellation,
         const BackupSourceRunPlan* source,
         std::optional<BackupRunActionKind> action_kind,
         std::optional<ErrorCode> error_code = std::nullopt,

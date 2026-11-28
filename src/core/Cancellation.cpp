@@ -4,10 +4,24 @@
 
 #include <core/Cancellation.hpp>
 
+#include <utility>
+
 namespace btrfsbackup {
 
-void CancellationToken::request_cancel() {
+void CancellationToken::request_cancel(std::string reason) {
+    {
+        const std::lock_guard lock(reason_mutex_);
+        if (reason_.has_value()) {
+            return;
+        }
+        reason_ = std::move(reason);
+    }
     source_.request_stop();
+}
+
+std::string CancellationToken::reason() const {
+    const std::lock_guard lock(reason_mutex_);
+    return reason_.value_or("No cancellation reason was recorded.");
 }
 
 bool CancellationToken::cancellation_requested() const noexcept {

@@ -139,6 +139,7 @@ struct RunCancelled {
     std::optional<ErrorCode> error_code;
     std::string message;
     OperationKind operation_kind = OperationKind::Backup;
+    std::string cancellation_reason{};
 };
 
 using BackupRunEvent = std::variant<

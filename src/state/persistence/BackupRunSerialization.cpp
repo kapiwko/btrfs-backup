@@ -30,6 +30,7 @@ struct SerializedEventData {
     std::uint64_t speed_bps = 0;
     std::optional<ErrorCode> error_code;
     std::string message;
+    std::string cancellation_reason{};
 };
 
 SerializedEventData serialized_event_data(const btrfsbackup::backup::BackupRunEvent& event) {
@@ -71,6 +72,7 @@ SerializedEventData serialized_event_data(const btrfsbackup::backup::BackupRunEv
     } else if (const auto* cancelled = std::get_if<btrfsbackup::backup::RunCancelled>(&event)) {
         data.error_code = cancelled->error_code;
         data.message = cancelled->message;
+        data.cancellation_reason = cancelled->cancellation_reason;
     }
     return data;
 }
@@ -185,6 +187,7 @@ btrfsbackup::config::json::Json build_backup_run_event_json(const btrfsbackup::b
         {"speedBps", data.speed_bps},
         {"errorCode", data.error_code.has_value() ? error_code_name(*data.error_code) : ""},
         {"message", data.message},
+        {"cancellationReason", data.cancellation_reason},
     };
 }
 

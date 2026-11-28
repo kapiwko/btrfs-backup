@@ -43,6 +43,7 @@ struct RunEventData {
     std::uint64_t speed_bps = 0;
     std::optional<ErrorCode> error_code;
     std::string message;
+    std::string cancellation_reason{};
 };
 
 class RunStatusBuilder {

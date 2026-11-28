@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtTest
+import org.kde.kirigami as Kirigami
 import "../ui" as KcmUi
 
 Item {
@@ -57,6 +58,35 @@ Item {
             wait(0)
             compare(connection.text, "Disconnected")
             compare(target.state, "unlocked")
+        }
+
+        function test_runResult_data() {
+            return [
+                {tag: "cancelled", state: "cancelled", code: "backup.cancelled", lastError: "",
+                    text: "Backup cancelled", severity: Kirigami.MessageType.Information, shown: true},
+                {tag: "failed", state: "failed", code: "backup.failed", lastError: "",
+                    text: "Backup failed", severity: Kirigami.MessageType.Error, shown: true},
+                {tag: "specific-error", state: "failed", code: "transfer.failed", lastError: "",
+                    text: "Backup failed with code transfer.failed", severity: Kirigami.MessageType.Error, shown: true},
+                {tag: "operation-error-after-cancellation", state: "cancelled", code: "backup.cancelled",
+                    lastError: "Could not start backup", text: "Could not start backup",
+                    severity: Kirigami.MessageType.Error, shown: true},
+                {tag: "succeeded", state: "succeeded", code: "", lastError: "", shown: false}
+            ]
+        }
+
+        function test_runResult(data) {
+            run.state = data.state
+            run.errorCode = data.code
+            status.lastError = data.lastError
+
+            const message = findChild(details, "runResultMessage")
+            verify(message !== null)
+            compare(message.visible, data.shown)
+            if (data.shown) {
+                compare(message.text, data.text)
+                compare(message.type, data.severity)
+            }
         }
     }
 }

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include <backup/execution/actions/BackupRunActionHandler.hpp>
 #include <backup/ports/IBackupRunEventSink.hpp>
@@ -25,6 +26,7 @@ struct BackupActionExecutionContext {
 struct BackupActionExecutionResult {
     bool cancelled = false;
     std::uint64_t bytes_transferred = 0;
+    std::string cancellation_diagnostics{};
 };
 
 class IBackupActionExecutor {

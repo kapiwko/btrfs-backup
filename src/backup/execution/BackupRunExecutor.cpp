@@ -28,7 +28,7 @@ BackupRunExecutionResult BackupRunExecutor::execute(
     std::uint64_t completed_run_bytes = 0;
     for (const BackupSourceRunPlan& source : plan.sources) {
         if (cancellation.cancellation_requested()) {
-            emit_cancelled(events, plan, &source, std::nullopt);
+            emit_cancelled(events, plan, cancellation, &source, std::nullopt);
             return BackupRunExecutionCancelled{actions_completed};
         }
 
@@ -38,7 +38,7 @@ BackupRunExecutionResult BackupRunExecutor::execute(
         for (const BackupRunAction& action : source.actions()) {
             const BackupRunActionKind action_kind = backup_run_action_kind(action);
             if (cancellation.cancellation_requested()) {
-                emit_cancelled(events, plan, &source, std::nullopt);
+                emit_cancelled(events, plan, cancellation, &source, std::nullopt);
                 return BackupRunExecutionCancelled{actions_completed};
             }
 
@@ -60,7 +60,7 @@ BackupRunExecutionResult BackupRunExecutor::execute(
                 };
                 const BackupActionExecutionResult action_result = action_executor_.execute(action, context);
                 if (action_result.cancelled) {
-                    emit_cancelled(events, plan, &source, action_kind);
+                    emit_cancelled(events, plan, cancellation, &source, action_kind, ErrorCode::RunnerCancelled, action_result.cancellation_diagnostics);
                     return BackupRunExecutionCancelled{actions_completed};
                 }
                 completed_run_bytes += action_result.bytes_transferred;
@@ -68,6 +68,7 @@ BackupRunExecutionResult BackupRunExecutor::execute(
                 emit_cancelled(
                     events,
                     plan,
+                    cancellation,
                     &source,
                     action_kind,
                     ErrorCode::RunnerCancelled,
@@ -154,6 +155,7 @@ int BackupRunExecutor::source_index_for_event(const BackupRunPlan& plan, const B
 void BackupRunExecutor::emit_cancelled(
     IBackupRunEventSink& events,
     const BackupRunPlan& plan,
+    const CancellationToken& cancellation,
     const BackupSourceRunPlan* source,
     std::optional<BackupRunActionKind> action_kind,
     std::optional<ErrorCode> error_code,
@@ -167,6 +169,7 @@ void BackupRunExecutor::emit_cancelled(
         .action_kind = action_kind,
         .error_code = error_code,
         .message = message,
+        .cancellation_reason = cancellation.reason(),
     });
 }
 

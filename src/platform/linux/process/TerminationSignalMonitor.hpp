@@ -6,12 +6,13 @@
 
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace btrfsbackup::platform::linux::process {
 
 class TerminationSignalMonitor {
   public:
-    explicit TerminationSignalMonitor(std::function<void()> on_termination);
+    explicit TerminationSignalMonitor(std::function<void(std::string)> on_termination);
     TerminationSignalMonitor(const TerminationSignalMonitor&) = delete;
     TerminationSignalMonitor& operator=(const TerminationSignalMonitor&) = delete;
     ~TerminationSignalMonitor() noexcept;

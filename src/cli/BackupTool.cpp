@@ -10,6 +10,7 @@
 #include <iostream>
 #include <print>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <cli/runner/RunnerCommand.hpp>
@@ -91,7 +92,10 @@ namespace btrfsbackup::cli {
 class TerminationSignalMonitor::Impl {
   public:
     explicit Impl(CancellationToken& cancellation)
-        : monitor_([&cancellation] { cancellation.request_cancel(); }) {
+        : monitor_([&cancellation](std::string reason) {
+              std::clog << "btrfs-backup: " << reason << '\n';
+              cancellation.request_cancel(std::move(reason));
+          }) {
     }
 
   private:

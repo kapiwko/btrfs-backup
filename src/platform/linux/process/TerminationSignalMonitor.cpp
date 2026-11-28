@@ -14,6 +14,8 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <format>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -24,7 +26,7 @@ namespace btrfsbackup::platform::linux::process {
 
 class TerminationSignalMonitor::Impl {
   public:
-    explicit Impl(std::function<void()> on_termination)
+    explicit Impl(std::function<void(std::string)> on_termination)
         : on_termination_(std::move(on_termination)) {
         sigemptyset(&signals_);
         sigaddset(&signals_, SIGINT);
@@ -79,7 +81,7 @@ class TerminationSignalMonitor::Impl {
                 if (errno == EINTR) {
                     continue;
                 }
-                on_termination_();
+                on_termination_(std::string("Termination signal monitor poll failed: ") + std::strerror(errno));
                 return;
             }
             if ((fds[1].revents & POLLIN) != 0) {
@@ -92,7 +94,13 @@ class TerminationSignalMonitor::Impl {
             signalfd_siginfo signal_info{};
             while (read(signal_fd_.get(), &signal_info, sizeof(signal_info)) == sizeof(signal_info)) {
                 if (signal_info.ssi_signo == SIGINT || signal_info.ssi_signo == SIGTERM) {
-                    on_termination_();
+                    std::string reason = std::format("Received {} (signal {}) from PID {} (UID {}).", signal_info.ssi_signo == SIGINT ? "SIGINT" : "SIGTERM", signal_info.ssi_signo, signal_info.ssi_pid, signal_info.ssi_uid);
+                    std::error_code error;
+                    const auto executable = std::filesystem::read_symlink("/proc/" + std::to_string(signal_info.ssi_pid) + "/exe", error);
+                    if (!error) {
+                        reason += " Sender executable: " + executable.string() + ".";
+                    }
+                    on_termination_(std::move(reason));
                 }
             }
         }
@@ -107,7 +115,7 @@ class TerminationSignalMonitor::Impl {
         }
     }
 
-    std::function<void()> on_termination_;
+    std::function<void(std::string)> on_termination_;
     sigset_t signals_{};
     sigset_t previous_mask_{};
     bool mask_installed_ = false;
@@ -116,7 +124,7 @@ class TerminationSignalMonitor::Impl {
     std::thread worker_;
 };
 
-TerminationSignalMonitor::TerminationSignalMonitor(std::function<void()> on_termination)
+TerminationSignalMonitor::TerminationSignalMonitor(std::function<void(std::string)> on_termination)
     : impl_(std::make_unique<Impl>(std::move(on_termination))) {
 }
 

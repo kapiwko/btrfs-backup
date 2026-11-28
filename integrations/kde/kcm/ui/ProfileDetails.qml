@@ -180,12 +180,16 @@ ColumnLayout {
     }
 
     Kirigami.InlineMessage {
+        objectName: "runResultMessage"
         Layout.fillWidth: true
         visible: root.profileStatus.lastError.length > 0
             || root.profileStatus.run.errorCode.length > 0
-        type: Kirigami.MessageType.Error
+        type: root.profileStatus.lastError.length === 0 && root.profileStatus.run.state === "cancelled"
+            ? Kirigami.MessageType.Information : Kirigami.MessageType.Error
         text: root.profileStatus.lastError
-            || (root.profileStatus.run.errorCode === "backup.failed"
+            || (root.profileStatus.run.state === "cancelled"
+                ? BtrfsBackup.ProfilePresentation.statusText(translations, "cancelled")
+                : root.profileStatus.run.errorCode === "backup.failed"
                 ? translations.i18n("Backup failed")
                 : translations.i18n("Backup failed with code %1", root.profileStatus.run.errorCode))
     }

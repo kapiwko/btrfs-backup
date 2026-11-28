@@ -26,7 +26,9 @@ class LinkedCancellationWatch final : public ICancellationWatch {
         CancellationToken& cancellation
     )
         : primary_(std::move(primary)),
-          callback_(std::in_place, upstream.stop_token(), [&cancellation] { cancellation.request_cancel(); }) {
+          callback_(std::in_place, upstream.stop_token(), [&upstream, &cancellation] {
+              cancellation.request_cancel(upstream.reason());
+          }) {
     }
 
     LinkedCancellationWatch(const LinkedCancellationWatch&) = delete;

@@ -108,6 +108,18 @@ including names, run id, phase, messages, timestamps, detailed error code,
 private history requires root. The system manager exposes a separate sanitized
 history projection for unprivileged clients.
 
+For graceful cancellation, private history records `details.cancellationReason`
+and `details.interruptedPhase`. The reason distinguishes an explicit request
+through the run cancellation API from a received `SIGINT` or `SIGTERM`; signal
+reasons include the sender PID and UID reported by the kernel and, when
+available, the sender executable path from `/proc`. The first
+cancellation reason is retained if more requests arrive. `message` and
+`errorMessage` include the reason, and cancellation during transfer also
+preserves producer/consumer exit codes and available diagnostics. These fields
+remain private and survive removal of runtime files or journal entries.
+An uncatchable termination such as `SIGKILL` or power loss cannot produce a
+graceful cancellation record.
+
 ## CLI
 
 Unprivileged clients can inspect and watch current status:

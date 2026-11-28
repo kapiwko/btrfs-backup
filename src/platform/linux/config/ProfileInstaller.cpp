@@ -100,7 +100,7 @@ ManagedArtifactManifest read_managed_artifact_manifest(
             manifest_path,
             bytes
         ),
-        .document = manifest,
+        .document = std::make_optional(manifest),
     };
 }
 

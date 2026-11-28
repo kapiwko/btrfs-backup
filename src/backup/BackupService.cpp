@@ -476,6 +476,7 @@ BackupExecutionResult BackupService::start_loaded_profile(
             .error_code = ErrorCode::RunnerCancelled,
             .message = error.what(),
             .operation_kind = operation_kind,
+            .cancellation_reason = context != nullptr ? context->cancellation_token().reason() : "No cancellation reason was recorded.",
         });
         BackupExecutionResult result = BackupExecutionCancelled{
             BackupRunPlan{

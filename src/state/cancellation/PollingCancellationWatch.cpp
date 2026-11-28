@@ -50,7 +50,7 @@ const std::optional<btrfsbackup::backup::CleanupDiagnostic>& PollingCancellation
 void PollingCancellationWatch::run(std::stop_token stop) {
     while (!stop.stop_requested()) {
         if (requests_.cancel_requested(request_)) {
-            cancellation_.request_cancel();
+            cancellation_.request_cancel("Explicit cancellation requested through the run cancellation API.");
             return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(50));

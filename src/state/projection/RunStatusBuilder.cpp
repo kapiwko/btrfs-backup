@@ -53,6 +53,7 @@ RunEventData event_projection_data(const btrfsbackup::backup::BackupRunEvent& ev
     } else if (const auto* cancelled = std::get_if<btrfsbackup::backup::RunCancelled>(&event)) {
         data.error_code = cancelled->error_code;
         data.message = cancelled->message;
+        data.cancellation_reason = cancelled->cancellation_reason;
     }
     return data;
 }
@@ -192,6 +193,14 @@ std::string action_name_for_event(const RunEventData& event) {
 }
 
 std::string message_for_event(const RunEventData& event) {
+    if (event.kind == btrfsbackup::backup::BackupRunEventKind::RunCancelled && !event.cancellation_reason.empty()) {
+        const std::string message = !event.message.empty()
+            ? event.message
+            : (event.operation_kind == btrfsbackup::backup::OperationKind::TargetValidation
+                   ? "Target validation cancelled."
+                   : "Backup cancelled.");
+        return message + " Reason: " + event.cancellation_reason;
+    }
     if (!event.message.empty()) {
         return event.message;
     }
@@ -348,6 +357,9 @@ RunStatus status_for_event(
             {"sourceId", source_id_text},
             {"action", event.action_kind.has_value() ? backup_run_action_kind_name(*event.action_kind) : ""}
         };
+        if (!event.cancellation_reason.empty()) {
+            details["cancellationReason"] = event.cancellation_reason;
+        }
         recoverable = true;
         suggested_action = "run-backup-again";
     }

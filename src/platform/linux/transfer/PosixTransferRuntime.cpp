@@ -283,6 +283,9 @@ void PosixTransferRuntime::advance_terminations() {
         );
     }
     if (producer_progress != ChildTerminationProgress::None) {
+        if (producer_stderr_open_) {
+            read_available(producer_error_read_end_.get(), producer_stderr_);
+        }
         producer_error_read_end_.reset();
         producer_stderr_open_ = false;
     }
@@ -296,6 +299,9 @@ void PosixTransferRuntime::advance_terminations() {
         );
     }
     if (consumer_progress != ChildTerminationProgress::None) {
+        if (consumer_stderr_open_) {
+            read_available(consumer_error_read_end_.get(), consumer_stderr_);
+        }
         consumer_error_read_end_.reset();
         consumer_stderr_open_ = false;
     }

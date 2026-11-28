@@ -207,6 +207,10 @@ void test_termination_signals_request_cancellation() {
             cancellation.cancellation_requested(),
             "signal monitor did not request cancellation"
         );
+        test_helpers::expect_contains("signal name recorded", cancellation.reason(), signal == SIGINT ? "SIGINT" : "SIGTERM");
+        test_helpers::expect_contains("signal sender PID recorded", cancellation.reason(), "PID " + std::to_string(getpid()));
+        test_helpers::expect_contains("signal sender UID recorded", cancellation.reason(), "UID " + std::to_string(getuid()));
+        test_helpers::expect_contains("signal sender executable recorded", cancellation.reason(), fs::read_symlink("/proc/self/exe").string());
     }
 }
 

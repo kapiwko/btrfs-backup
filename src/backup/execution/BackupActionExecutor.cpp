@@ -5,6 +5,7 @@
 #include <backup/execution/BackupActionExecutor.hpp>
 
 #include <type_traits>
+#include <format>
 
 namespace btrfsbackup::backup::execution {
 
@@ -80,6 +81,15 @@ BackupActionExecutionResult BackupActionExecutor::execute_transfer(
     return {
         .cancelled = result.cancelled,
         .bytes_transferred = result.bytes_transferred,
+        .cancellation_diagnostics = result.cancelled
+            ? std::format(
+                  "Transfer cancelled. Producer exit code: {}; diagnostics: {}. Consumer exit code: {}; diagnostics: {}.",
+                  result.producer.exit_code().value_or(-1),
+                  result.producer.diagnostics(),
+                  result.consumer.exit_code().value_or(-1),
+                  result.consumer.diagnostics()
+              )
+            : "",
     };
 }
 

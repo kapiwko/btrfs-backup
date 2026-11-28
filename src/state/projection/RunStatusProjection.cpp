@@ -54,6 +54,7 @@ void RunStatusProjection::on_backup_run_event(const btrfsbackup::backup::BackupR
         run_started_ = data.kind == btrfsbackup::backup::BackupRunEventKind::RunStarted;
         last_overall_progress_ = -1;
         run_bytes_processed_ = 0;
+        last_phase_ = "run-started";
         operation_kind_ = data.operation_kind;
     } else if (data.kind == btrfsbackup::backup::BackupRunEventKind::RunStarted) {
         publication_policy_.reset();
@@ -61,6 +62,7 @@ void RunStatusProjection::on_backup_run_event(const btrfsbackup::backup::BackupR
         pending_action_failure_.reset();
         last_overall_progress_ = -1;
         run_bytes_processed_ = 0;
+        last_phase_ = "run-started";
         operation_kind_ = data.operation_kind;
     }
     if (data.kind == btrfsbackup::backup::BackupRunEventKind::TargetValidationCompleted) {
@@ -82,6 +84,11 @@ void RunStatusProjection::on_backup_run_event(const btrfsbackup::backup::BackupR
     }
 
     RunStatus status = builder_.build(data, last_overall_progress_);
+    if (data.kind == btrfsbackup::backup::BackupRunEventKind::RunCancelled) {
+        status.details["interruptedPhase"] = last_phase_;
+    } else if (!is_terminal_event(data.kind)) {
+        last_phase_ = run_phase_name(status.phase);
+    }
     run_bytes_processed_ = std::max(run_bytes_processed_, status.progress.run_processed_bytes);
     if (is_terminal_event(data.kind))
         status.progress.run_processed_bytes = run_bytes_processed_;
